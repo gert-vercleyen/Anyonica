@@ -617,7 +617,7 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         ];
 
       If[ 
-        invars =!= False
+        invars === False
         ,
         newSoln = soln
         ,
@@ -634,11 +634,11 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
       eqnSolConstr =
         Table[
           {
-            TEL @ AddOptions[opts][UpdateAndCheck][ sumEqns, newSol, Identity ],
+            TEL @ AddOptions[opts][UpdateAndCheck][ sumEqns, sol, Identity ],
             sol,
-            AddOptions[opts][UpdateConstraints][ constraints, newSol ]
+            AddOptions[opts][UpdateConstraints][ constraints, sol ]
           },
-          { newSol, newSoln }
+          { sol, newSoln }
         ];
 
       printlog["SAU:updated_sys", {procID, eqnSolConstr[[;;,1]], eqnSolConstr[[;;,3]] } ];
@@ -653,8 +653,8 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         ];
 
       If[
-        Length[notInvalidPos] != Length[soln],
-        printlog["SAU:invalid_positions", {procID, Complement[ Range @ Length @ soln, notInvalidPos ] } ]
+        Length[notInvalidPos] != Length[newSoln],
+        printlog["SAU:invalid_positions", {procID, Complement[ Range @ Length @ newSoln, notInvalidPos ] } ]
       ];
 
       Table[
