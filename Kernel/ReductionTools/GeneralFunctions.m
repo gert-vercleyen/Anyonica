@@ -576,13 +576,13 @@ NotInvalidNonZeroSolutionQ[ eqns_, preEqCheck_ ][ soln_ ] :=
        first invalid one. *)
     !MemberQ[ filledInEqns, False ] &&
     Catch[
-    Do[
-      If[
+      Do[
+        If[
           MatchQ[ Expand[ preEqCheck /@ eq ], invalidPattern ],
           Throw[ False, "InvalidSolution" ]
         ],
         { eq, filledInEqns }
-    ];
+      ];
       True,
       "InvalidSolution"
     ]

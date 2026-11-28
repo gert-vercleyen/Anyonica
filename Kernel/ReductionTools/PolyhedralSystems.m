@@ -1087,7 +1087,7 @@ Module[{
         
         (* Basis of the gauge invariant monomials in the non-zero F-symbols, with the
            known F-symbols filled in *)
-        gis = 
+        gis =
           GaugeInvariants[
             ring,
             "Zeros" -> input["Zeros"],

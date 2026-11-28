@@ -653,11 +653,11 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
            comparison *)
         invVals = check[ invariant /. Dispatch[#] ]& /@ soln;
 
-        soln[[ 
-          DeleteDuplicates[ 
-            Range @ Length @ soln, 
+        soln[[
+          DeleteDuplicates[
+            Range @ Length @ soln,
             intersectingQ[ invVals[[#1]], invVals[[#2]], Identity ]&
-          ] 
+          ]
         ]]
 
       ];
