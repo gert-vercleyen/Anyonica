@@ -586,7 +586,7 @@ Options[SolveAndUpdate] := Options[ReduceByBinomials];
 *)
 SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern[] ] :=
   Module[{ soln, solve, preEqCheck, simplify, simplifySolutions, procID, absTime, result, eqnSolConstr, notInvalidPos,
-    systems, newSoln, invars, dsoln, nsys, invVals },
+    newSoln, invars, invVals },
     simplify   = OptionValue["SimplifyIntermediateResultsBy"];
     preEqCheck = OptionValue["PreEqualCheck"];
     solve      = If[ OptionValue["NonSingular"], SNSBS, SBS ];
@@ -622,11 +622,12 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         newSoln = soln
         ,
         printlog["SAU:using_invariants", {procID,Length @ soln}];
-        dsoln   = Dispatch @ soln;
-        nsys    = Length @ soln;
-        invVals = preEqCheck[invars/.dsoln];
 
-        newSoln = soln[[ DeleteDuplicatesBy[ Range @ nsys , invVals[[#]]& ] ]];
+        (* Solutions for which all invariants coincide, as expressions in the new variables,
+           only differ by a gauge transform so we keep one of them *)
+        invVals = preEqCheck[ invars /. # ]& /@ soln;
+
+        newSoln = soln[[ DeleteDuplicatesBy[ Range @ Length @ soln, invVals[[#]]& ] ]];
 
         printlog["SAU:reduced_systems", {procID, Length @ newSoln }];
       ];
