@@ -1040,6 +1040,9 @@ Module[{
       OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
+  preEqCheck =
+    OptionValue["PreEqualCheck"];
+
   procID =
     ToString[Unique[]];
 
@@ -1082,6 +1085,8 @@ Module[{
             Thread[ Cases[ FSymbols[ring], $VacuumFPattern ] -> 1 ]
           ];
         
+        (* Basis of the gauge invariant monomials in the non-zero F-symbols, with the
+           known F-symbols filled in *)
         gis = 
           GaugeInvariants[
             ring,
@@ -1101,14 +1106,14 @@ Module[{
             "TrimUsingInvariants" -> gis
           ];
 
-        dsoln = Dispatch /@ binReducedSystems[[;;,2]];
+        (* Systems for which all invariants coincide, as expressions in the remaining
+           variables, only differ by a gauge transform so we keep one of them *)
+        invVals = preEqCheck[ gis /. Dispatch[ #[[2]] ] ]& /@ binReducedSystems;
 
         {
+          knownFs,
           binReducedSystems[[
-            DeleteDuplicates[ 
-              Range @ Length @ binReducedSystems,
-              intersectingQ[ gis/.dsoln[[#1]], gis/.dsoln[[#2]], OptionValue @ "PreEqualCheck" ]&
-            ]
+            DeleteDuplicatesBy[ Range @ Length @ binReducedSystems, invVals[[#]]& ]
           ]]
         },
         { input, solverInput }
