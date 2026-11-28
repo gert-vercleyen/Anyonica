@@ -892,13 +892,16 @@ ReduceByLinearity[ polList_List, s_, opts:OptionsPattern[] ] :=
       <|
         "Polynomials" ->  DeleteDuplicates @ Map[ Expand, pols ],
         "Assumptions" ->
-        LogicalExpand @
-        Reduce[
-          Thread[
-            Map[ RCF, Join[ nonZeroPols, denominators ] ] != 0
+          LogicalExpand @
+          Reduce[
+            Thread[
+              Union[
+                Map[ RCF, Join[ nonZeroPols, denominators ] ],
+                GetVariables[ polList, s ]
+              ] != 0
+            ],
+            Backsubstitution -> True
           ],
-          Backsubstitution -> True
-        ],
         "Rules" -> SortBy[First] @ rules
       |>
     ];
