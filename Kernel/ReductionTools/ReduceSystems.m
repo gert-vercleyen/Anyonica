@@ -780,215 +780,221 @@ Join[
 
 
 ReduceByLinearity[ polList_List, s_, opts:OptionsPattern[] ] :=
-Module[
-  {
-    check, ToPol, vars, RCF, InvalidPolSystem, UpdateSystem, RecursiveReduce, time, result, procID, id, RatRule,
-    ReduceSystem, AddNonZeroPols, simplify, rootReduce, MonQ, PolRest, maxMemFactor, NonZeroByFactorsQ
-  },
-  maxMemFactor = OptionValue["ReduceByLinearityMaxMemoryFactor"];
-  simplify     = OptionValue["SimplifyIntermediateResultsBy"];
-  check        = OptionValue["PreEqualCheck"];
-  
-  procID = ToString @ Unique[];
-  id    := ToString @ Unique[];
-  vars   = GetVariables[ polList, s ];
-  RCF    = RemoveCommonFactors[ #, s ]&;
+  Module[
+    {
+      check, ToPol, vars, RCF, InvalidPolSystem, UpdateSystem, RecursiveReduce, time, result, procID, id, RatRule,
+      ReduceSystem, AddNonZeroPols, simplify, rootReduce, MonQ, PolRest, maxMemFactor, NonZeroByFactorsQ
+    },
+    maxMemFactor = OptionValue["ReduceByLinearityMaxMemoryFactor"];
+    simplify     = OptionValue["SimplifyIntermediateResultsBy"];
+    check        = OptionValue["PreEqualCheck"];
+    
+    procID = ToString @ Unique[];
+    id    := ToString @ Unique[];
+    vars   = GetVariables[ polList, s ];
+    RCF    = RemoveCommonFactors[ #, s ]&;
 
-  rootReduce = (* TODO: might want to give user the option to turn this off *)
-    If[
-      MemberQ[ polList, _Root, Infinity ],
-      SafeRootReduce,
-      Identity
-    ];
+    rootReduce = (* TODO: might want to give user the option to turn this off *)
+      If[
+        MemberQ[ polList, _Root, Infinity ],
+        SafeRootReduce,
+        Identity
+      ];
 
-  (* We need to store the numerator and denominator of rational functions separately because
-     because Mathematica automatically cancels common factors.
-     RatRule converts the target of the linear rule to an actual rational function. *)
-  RatRule[ Missing[] ] := Missing[];
+    (* We need to store the numerator and denominator of rational functions separately because
+      because Mathematica automatically cancels common factors.
+      RatRule converts the target of the linear rule to an actual rational function. *)
+    RatRule[ Missing[] ] := Missing[];
 
-  RatRule[ a_ -> b_Association ] :=
-    a -> Cancel[ b["Numerator"] / b["Denominator"] ];
+    RatRule[ a_ -> b_Association ] :=
+      a -> Cancel[ b["Numerator"] / b["Denominator"] ];
 
-  ToPol =
-    RCF @* rootReduce @* simplify @* Expand @* Numerator @* Cancel @* Together;
+    ToPol =
+      RCF @* rootReduce @* simplify @* Expand @* Numerator @* Cancel @* Together;
 
-  MonQ[ pol_ ] :=
-    Length[ MonomialList[ pol ] ] === 1;
+    MonQ[ pol_ ] :=
+      Length[ MonomialList[ pol ] ] === 1;
 
-  PolRest[ pol_, ps_ ] :=
-    RCF @ PolynomialReduce[ pol, ps, vars ][[2]];
+    PolRest[ pol_, ps_ ] :=
+      RCF @ PolynomialReduce[ pol, ps, vars ][[2]];
 
-  (* It is assumed that none of the variables are 0 *)
-  InvalidPolSystem[ pols_, nonZeroPols_, rules_  ] :=
+    (* It is assumed that none of the variables are 0 *)
+    InvalidPolSystem[ pols_, nonZeroPols_, rules_  ] :=
+      With[
+        {
+          polProblem = (* note that all zeros are assumed to be removed from pols *)
+            FirstCase[ pols, p_ /;  MonQ[p] || MemberQ[p] @ nonZeroPols ],
+          nonZeroPolProblem = MemberQ[0] @ nonZeroPols,
+          ruleProblem = MemberQ[0] @ rules[[;;, 2]]
+        },
+        Which[
+          !MissingQ[ polProblem ]
+          ,
+          printlog["RBL:pol_problem", { id , polProblem, pols } ];
+          True
+          ,
+          nonZeroPolProblem
+          ,
+          printlog["RBL:non_zero_pol_problem"];
+          True
+          ,
+          ruleProblem
+          ,
+          printlog["RBL:rule_problem", { id, rules } ];
+          True
+          ,
+          (* ELSE: no problem *)
+          True
+          ,
+          False
+        ]
+      ];
+
+    UpdateSystem[ pols_, nonZeroPols_, knownRules_, rule_ ] :=
+      MemoryConstrained[
+        {
+          TrimPolynomialList @ Map[ ToPol, pols /. rule ],
+          DeleteCases[ ToPol /@ (nonZeroPols /. rule), c_?NumericQ /; check[c] =!= 0 ],
+          Append[rule] @ Expand[ knownRules/.rule ]
+        }
+        ,
+        Floor[ MemoryAvailable[] * maxMemFactor ]
+        ,
+        Sow[ { pols, nonZeroPols, knownRules } ];
+        $Aborted
+      ];
+
+    ReduceSystem[ pols_, nonZeroPols_, rules_, pol_ ] :=
+      MemoryConstrained[
+        {
+          TrimPolynomialList @ Map[ RCF[PolRest[ #, pol ]]&, pols ],
+          nonZeroPols,
+          rules
+        }
+        ,
+        Floor[ MemoryAvailable[] * maxMemFactor ]
+        ,
+        Sow[ { pols, nonZeroPols, rules } ];
+        $Aborted
+      ];
+
+    AppendAtFirst[x_][l_List] := 
+      { Append[x] @ l[[1]], l[[2]], l[[3]] };
+
+    (* Add denominators appearing in the rules to the set of nonzero pols *)
+    AddNonZeroPols[ pols_, nonZeroPols_, rules_ ] :=
     With[
       {
-        polProblem = (* note that all zeros are assumed to be removed from pols *)
-          FirstCase[ pols, p_ /;  MonQ[p] || MemberQ[p] @ nonZeroPols ],
-        nonZeroPolProblem = MemberQ[0] @ nonZeroPols,
-        ruleProblem = MemberQ[0] @ rules[[;;, 2]]
+        denominators =
+        Denominator @* Cancel @* Together /@
+        rules[[;;,2]]
       },
-      Which[
-        !MissingQ[ polProblem ]
-        ,
-        printlog["RBL:pol_problem", { id , polProblem, pols } ];
-        True
-        ,
-        nonZeroPolProblem
-        ,
-        printlog["RBL:non_zero_pol_problem"];
-        True
-        ,
-        ruleProblem
-        ,
-        printlog["RBL:rule_problem", { id, rules } ];
-        True
-        ,
-        (* ELSE: no problem *)
-        True
-        ,
-        False
+      <|
+        "Polynomials" ->  DeleteDuplicates @ Map[ Expand, pols ],
+        "Assumptions" ->
+        LogicalExpand @
+        Reduce[
+          Thread[
+            Map[ RCF, Join[ nonZeroPols, denominators ] ] != 0
+          ],
+          Backsubstitution -> True
+        ],
+        "Rules" -> SortBy[First] @ rules
+      |>
+    ];
+
+    (* True if pol is a monomial times factors of the polynomials in nzps *)
+    NonZeroByFactorsQ[ pol_, nzps_List ] :=
+      With[
+        { nonNumNzps = DeleteCases[ nzps, _?NumericQ ] },
+        {
+        rest =
+          FixedPoint[
+            Function[ 
+              p, 
+              Fold[ 
+                Cancel[ #1 / PolynomialGCD[ #1, #2 ] ]&, 
+                p,
+                nonNumNzps 
+              ]
+            ],
+            pol
+          ]
+        },
+        rest =!= 0 && MonQ[ rest ]
+      ];
+
+    RecursiveReduce[$Aborted] =
+    $Aborted;
+
+    RecursiveReduce[
+      ps_,    (* Polynomials:                        *)
+      nzps_,  (* Non-zero polynomials: initially { } *)
+      rs_     (* Substitution rules:   initially { } *)
+    ] :=
+    Catch[
+
+      If[ InvalidPolSystem[ ps, nzps, rs ], Throw @ Null ];
+
+      With[
+        { lRule = AddOptions[opts][SimplestLinearRule][ ps, s ] },
+        { denom = If[ MissingQ @ lRule, Missing[], RCF @ lRule[[2]]["Denominator"] ] },
+
+        printlog["RBL:simplest_rule", { id, lRule, s } ];
+
+        If[ (* No linear rules in system *)
+          MissingQ @ lRule
+          ,
+          printlog["RBL:no_rules_left", { id } ];
+          Sow[ { ps, nzps, rs } ];
+          Throw @ Null
+        ];
+
+        If[ (* Denominator in rule isn't zero *)
+          NonZeroByFactorsQ[ denom, nzps ]
+          ,
+          printlog[ "RBL:nonzero_denominator", { id, lRule } ];
+          RecursiveReduce @@
+          UpdateSystem[ ps, nzps, rs, RatRule @ lRule ];
+          Throw @ Null
+        ];
+
+        (* Denominator in rule contains sum. *)
+
+        (* ASSUME DENOMINATOR != 0 *)
+        printlog[ "RBL:assuming_nonzero_denominator", { id, lRule } ];
+        RecursiveReduce @@
+        UpdateSystem[ ps, Append[ denom ] @  nzps, rs, RatRule @ lRule ];
+
+        (* ASSUME DENOMINATOR == 0 *)
+        printlog[ "RBL:reduction", { id, denom, s } ];
+        RecursiveReduce @@ AppendAtFirst[denom] @ ReduceSystem[ ps, nzps, rs, denom ]
       ]
     ];
 
-  UpdateSystem[ pols_, nonZeroPols_, knownRules_, rule_ ] :=
-    MemoryConstrained[
-      {
-        TrimPolynomialList @ Map[ ToPol, pols /. rule ],
-        DeleteCases[ ToPol /@ (nonZeroPols /. rule), c_?NumericQ /; check[c] =!= 0 ],
-        Append[rule] @ Expand[ knownRules/.rule ]
-      }
-      ,
-      Floor[ MemoryAvailable[] * maxMemFactor ]
-      ,
-      Sow[ { pols, nonZeroPols, knownRules } ];
-      $Aborted
+    printlog["RBL:init", { procID, polList, s, { opts } } ];
+
+    { time, result } =
+    AbsoluteTiming @
+    Block[ { $RecursionLimit = Infinity },
+      AddNonZeroPols @@@
+      DeleteCases[
+        Reap[ 
+          RecursiveReduce[ 
+            RCF /@ polList, 
+            GetVariables[polList,s], 
+            { } 
+          ] 
+        ][[2]] /. {{x__}} :> {x},
+        { { 1 }, { }, { } }
+      ]
     ];
 
-  ReduceSystem[ pols_, nonZeroPols_, rules_, pol_ ] :=
-    MemoryConstrained[
-      {
-        TrimPolynomialList @ Map[ RCF[PolRest[ #, pol ]]&, pols ],
-        nonZeroPols,
-        rules
-      }
-      ,
-      Floor[ MemoryAvailable[] * maxMemFactor ]
-      ,
-      Sow[ { pols, nonZeroPols, rules } ];
-      $Aborted
-    ];
+    printlog["Gen:results", { procID, result, time } ];
 
-  AppendAtFirst[x_][l_List] := 
-    { Append[x] @ l[[1]], l[[2]], l[[3]] };
+    result
 
-  (* Add denominators appearing in the rules to the set of nonzero pols *)
-  AddNonZeroPols[ pols_, nonZeroPols_, rules_ ] :=
-  With[
-    {
-      denominators =
-      Denominator @* Cancel @* Together /@
-      rules[[;;,2]]
-    },
-    <|
-      "Polynomials" ->  DeleteDuplicates @ Map[ Expand, pols ],
-      "Assumptions" ->
-      LogicalExpand @
-      Reduce[
-        Thread[
-          Map[ RCF, Join[ nonZeroPols, denominators ] ] != 0
-        ],
-        Backsubstitution -> True
-      ],
-      "Rules" -> SortBy[First] @ rules
-    |>
   ];
-
-  (* True if pol is a monomial times factors of the polynomials in nzps *)
-  NonZeroByFactorsQ[ pol_, nzps_List ] :=
-    With[
-      { nonNumNzps = DeleteCases[ nzps, _?NumericQ ] },
-      {
-      rest =
-        FixedPoint[
-          Function[ 
-            p, 
-            Fold[ 
-              Cancel[ #1 / PolynomialGCD[ #1, #2 ] ]&, 
-              p,
-              nonNumNzps 
-            ]
-          ],
-          pol
-        ]
-      },
-      rest =!= 0 && MonQ[ rest ]
-    ];
-
-  RecursiveReduce[$Aborted] =
-  $Aborted;
-
-  RecursiveReduce[
-    ps_,    (* Polynomials:                        *)
-    nzps_,  (* Non-zero polynomials: initially { } *)
-    rs_     (* Substitution rules:   initially { } *)
-  ] :=
-  Catch[
-
-    If[ InvalidPolSystem[ ps, nzps, rs ], Throw @ Null ];
-
-    With[
-      { lRule = AddOptions[opts][SimplestLinearRule][ ps, s ] },
-      { denom = If[ MissingQ @ lRule, Missing[], RCF @ lRule[[2]]["Denominator"] ] },
-
-      printlog["RBL:simplest_rule", { id, lRule, s } ];
-
-      If[ (* No linear rules in system *)
-        MissingQ @ lRule
-        ,
-        printlog["RBL:no_rules_left", { id } ];
-        Sow[ { ps, nzps, rs } ];
-        Throw @ Null
-      ];
-
-      If[ (* Denominator in rule isn't zero *)
-        NonZeroByFactorsQ[ denom, nzps ]
-        ,
-        printlog[ "RBL:nonzero_denominator", { id, lRule } ];
-        RecursiveReduce @@
-        UpdateSystem[ ps, nzps, rs, RatRule @ lRule ];
-        Throw @ Null
-      ];
-
-      (* Denominator in rule contains sum. *)
-
-      (* ASSUME DENOMINATOR != 0 *)
-      printlog[ "RBL:assuming_nonzero_denominator", { id, lRule } ];
-      RecursiveReduce @@
-      UpdateSystem[ ps, Append[ denom ] @  nzps, rs, RatRule @ lRule ];
-
-      (* ASSUME DENOMINATOR == 0 *)
-      printlog[ "RBL:reduction", { id, denom, s } ];
-      RecursiveReduce @@ AppendAtFirst[denom] @ ReduceSystem[ ps, nzps, rs, denom ]
-    ]
-  ];
-
-  printlog["RBL:init", { procID, polList, s, { opts } } ];
-
-  { time, result } =
-  AbsoluteTiming @
-  Block[ { $RecursionLimit = Infinity },
-    AddNonZeroPols @@@
-    DeleteCases[
-      Reap[ RecursiveReduce[ RCF /@ polList, { }, { } ] ][[2]] /. {{x__}} :> {x},
-      { { 1 }, { }, { } }
-    ]
-  ];
-
-  printlog["Gen:results", { procID, result, time } ];
-
-  result
-
-];
 
 PackageExport["RBL"]
 
