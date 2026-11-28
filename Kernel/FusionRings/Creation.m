@@ -83,67 +83,83 @@ FusionRing[ r_ ][ k_ ] :=
 Options[ InitializeFusionRing ] =
   Options[ FusionRing ];
 
+CheckArgs[ops:OptionsPattern[]] := 
+  Which[
+    multTab === Missing
+    ,
+    Message[ FusionRing::nomulttable ]; Abort[]
+    ,
+    !ProperStructureConstantsQ[ multTab ]
+    ,
+    Message[ FusionRing::badcoeff ]; Abort[]
+    ,
+    !ProperDimensionsQ[ multTab ]
+    ,
+    Message[ FusionRing::wrongdim, Dimensions[ multTab ] ]; Abort[]
+    ,
+    !HasUnitQ[ multTab ]
+    ,
+    Message[ FusionRing::nounit ]; Abort[]
+    ,
+    !UniqueInverseQ[ multTab ]
+    ,
+    Message[ FusionRing::multipleinverse ]; Abort[]
+    ,
+    !AllInversesQ[ multTab ]
+    ,
+    Message[ FusionRing::noinverse ]; Abort[]
+    ,
+    !AssociativeQ[ multTab ]
+    ,
+    Message[ FusionRing::notassociative ]; Abort[]
+    ,
+    elNames =!= None && Length[ elNames ] != Length[ multTab ]
+    ,
+    Message[ FusionRing::elnameslength, Length[ elNames ], Length[ multTab ] ]; Abort[]
+    ,
+    !( SameQ @@ Head /@ elNames)
+    ,
+    Message[ FusionRing::elnamesdifferentheads, elNames ]; Abort[]
+    ,
+    !(MemberQ[{String,Integer,Symbol}, Head @* First @ elNames])
+    ,
+    Message[ FusionRing::elnameswrongheads, elNames]; Abort[]
+  ]
+
 InitializeFusionRing[ ops:OptionsPattern[] ] :=
-  With[{
-    multTab =
-      "MultiplicationTable" // OptionValue // Developer`ToPackedArray,
-    names =
-      Which[
-        MissingQ[#], {},
-        StringQ[#], {#},
-        Head[#] === List && And @@ StringQ /@ #, #,
-        True, Message[FusionRing::badargnames, # ]
-      ]& @ OptionValue["Names"],
-    elsName =
-      If[ !MissingQ[#], #, None ]& @ ("ElementsName" // OptionValue)
-    },
-    {
-      elNames = If[ !MissingQ[#], #, elementName/@ Range[Length[multTab]] ]& @ OptionValue["ElementNames"],
-      dualvec = If[ Length[multTab] == 1, {1}, Join[ {1}, multTab[[2;;,2;;,1]] . ( Range[ Length[multTab] - 1 ] + 1 ) ] ]
-    },
-    Which[
-      multTab === None
-      ,
-      Message[ FusionRing::nomulttable ]
-      ,
-      !ProperStructureConstantsQ[ multTab ]
-      ,
-      Message[ FusionRing::badcoeff ]
-      ,
-      !ProperDimensionsQ[ multTab ]
-      ,
-      Message[ FusionRing::wrongdim, Dimensions[ multTab ] ]
-      ,
-      !HasUnitQ[ multTab ]
-      ,
-      Message[ FusionRing::nounit ]
-      ,
-      !UniqueInverseQ[ multTab ]
-      ,
-      Message[ FusionRing::multipleinverse ]
-      ,
-      !AllInversesQ[ multTab ]
-      ,
-      Message[ FusionRing::noinverse ]
-      ,
-      !AssociativeQ[ multTab ]
-      ,
-      Message[ FusionRing::notassociative ]
-      ,
-      elNames =!= None && Length[ elNames ] != Length[ multTab ]
-      ,
-      Message[ FusionRing::elnameslength, Length[ elNames ], Length[ multTab ] ]
-      ,
-      !( Equal @@ Head /@ elNames)
-      ,
-      Message[ FusionRing::elnamesdifferentheads, elNames ]
-      ,
-      !(MemberQ[{String,Integer,Symbol}, Head @* First @ elNames])
-      ,
-      Message[ FusionRing::elnameswrongheads, elNames]
-      ,
-      True
-      ,
+  (
+    CheckArguments[ops];
+    With[{
+      multTab =
+        "MultiplicationTable" // OptionValue // Developer`ToPackedArray,
+      names =
+        Which[
+          MissingQ[#], {},
+          StringQ[#], {#},
+          Head[#] === List && And @@ StringQ /@ #, #,
+          True, Message[FusionRing::badargnames, # ]
+        ]& @ OptionValue["Names"],
+      elsName =
+        If[ !MissingQ[#], #, None ]& @ ("ElementsName" // OptionValue)
+      },
+      {
+        elNames = 
+          If[ 
+            !MissingQ[#], 
+            #, 
+            elementName/@ 
+            Range[Length[multTab]] ]& @ 
+            OptionValue["ElementNames"],
+        dualvec = 
+          If[ 
+            Length @ multTab === 1, 
+            {1}, 
+            Join[ 
+              {1}, 
+              multTab[[2;;,2;;,1]] . ( Range[ Length[multTab] - 1 ] + 1 ) 
+            ] 
+          ]
+      },
       Association[
         "Barcode" -> OptionValue["Barcode"],
         "DirectProductDecompositions" -> OptionValue["DirectProductDecompositions"],
@@ -161,7 +177,7 @@ InitializeFusionRing[ ops:OptionsPattern[] ] :=
         "Characters" -> OptionValue["Characters"]
       ]
     ]
-  ];
+  );
 
 elementName[i_Integer] :=
   With[{
@@ -346,7 +362,7 @@ FusionRingFromGroup::notgroupmulttab =
 (*Its name will be set to that of the group if the group is a PermutationGroup, SymmetricGroup, AlternatingGroup, CyclicGroup, DihedralGroup or AbelianGroup, or will be the value given by the option \"Names\".*)
 FusionRingFromGroup[ table_?MatrixQ, opts:OptionsPattern[] ] := With[ {
   n = Length[ table ]},
-  If[ !GroupTableQ[table], Message[ FusionRingFromGroup::notgroupmulttab, table ]; Return @ $$Failed ];
+  If[ !GroupTableQ[table], Message[ FusionRingFromGroup::notgroupmulttab, table ]; Return @ $Failed ];
   AddOptions[opts][FusionRing][
       "MultiplicationTable" ->
       Table[
@@ -361,7 +377,7 @@ FusionRingFromGroup[ group_, opts:OptionsPattern[] ] :=
     GroupMultiplicationTable @ group,
     If[ OptionValue[ "Names" ] == { "" },
       "Names" -> { GroupName @ group },
-      OptionValue[ "Names" ]
+      "Names" -> OptionValue[ "Names" ]
     ]
   ];
 
@@ -420,7 +436,7 @@ GroupTableQ[ tab_?MatrixQ ] :=
       ,
       Not[ tab[[;;,1]] == tab[[1,;;]] == Range[n] ]
       ,
-      Message[ Group::noninveribleelement ]; False
+      Message[ Group::noninvertibleelement ]; False
       ,
       True
       ,
@@ -479,7 +495,7 @@ CharacterTable[ g_ ] :=
 
 SetAttributes[ToInteger, Listable];
 ToInteger[ x_ ] :=
-  If[ IntegerQ[x], x, Floor[N[ x, { Infinity, 1 }]] ];
+  If[ IntegerQ[x], x, Round[N[ x, { Infinity, 1 }]] ];
 
 (* Haagerup-Izumi *)
 PackageExport["FusionRingHI"]
@@ -505,7 +521,7 @@ FusionRingHI[ tab_?MatrixQ, OptionsPattern[] ] :=
     inv = tab // Position[ #, 1 ]& // Transpose // Last
     },
     Which[
-      !GroupTableQ[ tab ], Message[ FusionRingHI::nongrouptable, tab ] ; Abort[]
+      !GroupTableQ[ tab ], Message[ FusionRingHI::notgrouptable, tab ] ; Abort[]
       ,
       !SymmetricMatrixQ[ tab ], Message[ FusionRingHI::nonsymmulttab, tab ]
       ,
@@ -549,7 +565,7 @@ FusionRingHI[ group_, OptionsPattern[] ] :=
   FusionRingHI[
     GroupMultiplicationTable @ group,
     If[
-      OptionValue["Names"] != {""}
+      OptionValue["Names"] != {}
       ,
       "Names" -> OptionValue["Names"]
       ,
@@ -645,17 +661,21 @@ FusionRingSON2::notimplemented =
 
 (* TODO: implement modular data for metaplectic categories *)
 FusionRingSON2[ m_ ] :=
-  FusionRing[
-      "MultiplicationTable" -> 
-        Which[ 
-          Mod[ m, 4 ] == 0, 
-            rulesdiv4[m/2], 
-          Mod[ m, 2 ] == 0, 
-            rulesdiv2[m/2], 
-          True, 
-            rulesodd[m] 
-        ],
-      "Names" -> {"SO(" <> ToString[m] <> "\!\(\*SubscriptBox[\()\), \(2\)]\)", "Metaplectic(" <> ToString[m] <> ")"}
+  If[ 
+    m < 4,
+    Message[FusionRingSON2::notimplemented]; Abort[],
+    FusionRing[
+        "MultiplicationTable" -> 
+          Which[ 
+            Mod[ m, 4 ] == 0, 
+              rulesdiv4[m/2], 
+            Mod[ m, 2 ] == 0, 
+              rulesdiv2[m/2], 
+            True, 
+              rulesodd[m] 
+          ],
+        "Names" -> {"SO(" <> ToString[m] <> "\!\(\*SubscriptBox[\()\), \(2\)]\)", "Metaplectic(" <> ToString[m] <> ")"}
+    ]
   ];
 
 rulesodd[m_] :=

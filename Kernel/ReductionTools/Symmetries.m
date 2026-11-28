@@ -518,7 +518,10 @@ SymmetryEquivalentQ[ ring_FusionRing, { r_?MatrixQ, h_?MatrixQ }, opts:OptionsPa
   ];
 
 
-PackageScope["PermuteSymbols"]
+PackageExport["PermuteSymbols"]
+
+PermuteSymbols::usage = 
+  "PermuteSymbols[symb,perm] permutes the labels of the symbols given by symb."
 
 PermuteSymbols[ Symb_, perm_List ] :=
   Sort @
@@ -535,6 +538,43 @@ SEQ::usage =
 
 SEQ =
   SymmetryEquivalentQ;
+
+
+PackageExport["CompleteInvariant"]
+
+CompleteInvariant::usage = 
+  "CompleteInvariant[r] computes a complete invariant of the fusion categories with Grothendieck ring equal to r"<>
+  ", under the assumption that the zero values of the F-symbols of those categories are given by the Option \"Zeros\"."
+
+Options[CompleteInvariant] := Options[GaugeInvariants];
+
+CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
+  Module[{  result, time, invariants, getSymbols, symbols, io, sr },
+    io = OptionValue["IncludeOnly"];
+
+    { time, result } =
+      AbsoluteTiming[
+
+        invariants = AddOptions[ops][GaugeInvariants][ ring ];
+
+        getSymbols = 
+          Comap[ 
+            { 
+              If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
+              If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ], 
+              If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ] 
+            }
+          ]; 
+
+        symbols = Join @@ getSymbols @ ring;
+
+        sr = Thread[symbols -> symbols ];
+
+        invariants/.Dispatch[ PermuteSymbols[ sr , # ]& /@ FRA @ ring ] 
+      ];
+
+    result
+  ]
 
 
 PackageExport["DeleteEquivalentSolutions"]
@@ -562,7 +602,7 @@ Options[DeleteEquivalentSolutions] :=
   ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
-  Module[{ zeroPositions, procID, result, time, invariants, zeroFs, braidedCheck, check, orbits,
+  Module[{ zeroPositions, result, time, invariant, zeroFs, braidedCheck, check, invVals,
     symbols },
 
     If[ Length @ soln === 0, Return @ soln ];
@@ -603,26 +643,21 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
             { False, True }, { "FSymbols", "PSymbols" },
             { False, False }, { "FSymbols" }
           ];
+        
+        (* Its faster to remove gauge equivalent solutions first and then move on to 
+           tensor equivalent ones *)
 
-        invariants = GaugeInvariants[ ring, "Zeros" -> zeroFs, "IncludeOnly" -> symbols ];
+        invariant = CompleteInvariant[ ring, "Zeros" -> zeroFs, "IncludeOnly" -> symbols ];
+        
+        (* Evaluate (and simplify) the invariants once per solution instead of once per
+           comparison *)
+        invVals = check[ invariant /. Dispatch[#] ]& /@ soln;
 
-        (* For each solution we will map its index to the evaluated 
-           gauge-invariants over all automorphic solutions *)
-        orbits = 
-          Association @
-          Table[
-            i -> 
-              check[ 
-                invariants/.Dispatch[ PermuteSymbols[ soln[[i]], # ]& /@ FRA @ ring ]
-              ],
-            { i, Length @ soln }
-          ];
-
-        soln[[ 
-          DeleteDuplicates[ 
-            Range @ Length @ orbits, 
-            intersectingQ[ orbits[#1], orbits[#2], check ]& 
-          ] 
+        soln[[
+          DeleteDuplicates[
+            Range @ Length @ soln,
+            intersectingQ[ invVals[[#1]], invVals[[#2]], Identity ]&
+          ]
         ]]
 
       ];
