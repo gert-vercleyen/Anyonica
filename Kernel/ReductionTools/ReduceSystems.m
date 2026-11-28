@@ -482,12 +482,13 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
   CheckArgs[ sumEqns, binomialEqns, vars ];
   Module[{
     SolveRepeatedly, firstSystems, constraints, invertibleMatrices, polynomialConstraints, simplify,
-    preEqCheck, procID, absTime, result, maxNBin, newBinEqns, newNonBinEqns
+    preEqCheck, procID, absTime, result, maxNBin, newBinEqns, newNonBinEqns, invars
     },
     invertibleMatrices    = OptionValue["InvertibleMatrices"];
     polynomialConstraints = OptionValue["PolynomialConstraints"];
     simplify              = OptionValue["SimplifyIntermediateResultsBy"];
     preEqCheck            = OptionValue["PreEqualCheck"];
+    invars                = OptionValue["TrimUsingInvariants"];
     procID                = ToString[Unique[]];
 
     printlog["RBM:init", {procID, sumEqns, binomialEqns, vars, s, {opts}}];
@@ -495,16 +496,19 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
     { absTime, result } =
     AbsoluteTiming[
 
-      SolveRepeatedly[ { {}, nonBinEqns_ }, _, _, prevSols_, _  ] :=
+      (* The last argument contains the invariants (or False), expressed in the variables
+         that the binomial equations of that call are solved for *)
+      SolveRepeatedly[ { {}, nonBinEqns_ }, _, _, prevSols_, _, _ ] :=
         Sow[ { nonBinEqns, prevSols } ];
 
-      SolveRepeatedly[ { binEqns_, nonBinEqns_ }, variables_, s[i_], prevSols_, constr_ ] :=
+      SolveRepeatedly[ { binEqns_, nonBinEqns_ }, variables_, s[i_], prevSols_, constr_, invs_ ] :=
         Module[ { updatedSystems },
           updatedSystems =
             AddOptions[opts][SolveAndUpdate][
               binEqns, nonBinEqns, constr, variables, s[i],
               "NonSingular"   -> True,
-              "Symmetries"    -> None  (* Symmetries are exhausted by first call. If not set to None, the original symmetries are used and an error occurs  *)
+              "Symmetries"    -> None,  (* Symmetries are exhausted by first call. If not set to None, the original symmetries are used and an error occurs  *)
+              "TrimUsingInvariants" -> invs (* The invariants from opts are still expressed in the original variables *)
             ];
 
           If[ updatedSystems === {}, Return @ {} ];
@@ -515,7 +519,8 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
               GetVariables[ Normal @ sys["Equations"], s[i] ] ,
               s[i+1],
               Normal @ prevSols /. sys["Solution"],
-              sys["Constraints"]
+              sys["Constraints"],
+              UpdateInvariants[ invs, sys["Solution"] ]
             ]
             ,
             { sys, updatedSystems }
@@ -541,7 +546,8 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
             GetVariables[ Normal @ sys["Solution"], s[1] ],
             s[2],
             Normal @ sys["Solution"],
-            sys["Constraints"]
+            sys["Constraints"],
+            UpdateInvariants[ invars, sys["Solution"] ]
           ]
           ,
           { sys, firstSystems }
@@ -563,6 +569,14 @@ RBB::usage =
   "Shorthand for ReduceByBinomials.";
 
 RBB = ReduceByBinomials;
+
+
+(* Expresses the invariants in terms of the variables that appear in the right hand sides of sol *)
+UpdateInvariants[ False, _ ] :=
+  False;
+
+UpdateInvariants[ invars_, sol_ ] :=
+  invars /. sol;
 
 
 Options[SolveAndUpdate] := Options[ReduceByBinomials];
