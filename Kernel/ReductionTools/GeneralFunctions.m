@@ -567,21 +567,25 @@ NotInvalidNonZeroSolutionQ[ {}, _ ][ _ ] :=
 NotInvalidNonZeroSolutionQ[ eqns_, preEqCheck_ ][ soln_ ] :=
   With[
     {
-      filledInEqns1 = eqns/.Dispatch[soln]
+      filledInEqns = eqns/.Dispatch[soln] ,
+      invalidPattern =
+        False | HoldPattern[ 0 == Times[__] ] | HoldPattern[ Times[__] == 0 ] |
+        HoldPattern[ Power[__] == 0 ] | HoldPattern[ 0 == Power[__] ]
     },
-    If[ MemberQ[False] @ filledInEqns1, Return @ False ];
+    (* Cheap test first. Then the equations are simplified one by one and we stop at the
+       first invalid one. *)
+    !MemberQ[ filledInEqns, False ] &&
+    Catch[
     Do[
       If[
-        MatchQ[ 
-          preEqCheck[eq],
-          False | HoldPattern[ 0 == Times[__] ] | HoldPattern[ Times[__] == 0 ] | 
-          HoldPattern[ Power[__] == 0 ] | HoldPattern[ 0 == Power[__] ]
+          MatchQ[ Expand[ preEqCheck /@ eq ], invalidPattern ],
+          Throw[ False, "InvalidSolution" ]
         ],
-        Return @ False
-      ],
-      {eq, filledInEqns1}
+        { eq, filledInEqns }
     ];
-    Return @ True
+      True,
+      "InvalidSolution"
+    ]
   ];
 
 
