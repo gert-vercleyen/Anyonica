@@ -1033,6 +1033,7 @@ Module[{
   sumSystems, SumBinEqns, systems, AddValues, ReduceSystems, reducedSystems1, reducedSystems2, simplify,
   invertibilityConstraints, detconditions, preEqCheck, knownFs, gis, binReducedSystems, invVals
 },
+  check = OptionValue @ "PreEqualCheck";
 
   simplify =
     Composition[
