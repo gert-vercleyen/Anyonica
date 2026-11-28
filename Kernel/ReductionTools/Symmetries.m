@@ -666,6 +666,8 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
     result
   ];
 
+PackageScope["intersectingQ"]
+
 intersectingQ[ l1_List, l2_List, check_ ] :=
   Catch[
     Do[
