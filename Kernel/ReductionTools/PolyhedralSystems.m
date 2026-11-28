@@ -1030,7 +1030,7 @@ MultiplicityFreePentagonGroebnerSystems[ ring_, var_, opts:OptionsPattern[] ] :=
 Module[{
   procID, result, time, solverInput,
   sumSystems, SumBinEqns, systems, AddValues, ReduceSystems, reducedSystems1, reducedSystems2, simplify,
-  invertibilityConstraints
+  invertibilityConstraints, detconditions, preEqCheck, knownFs, gis, binReducedSystems, invVals
 },
 
   simplify =
