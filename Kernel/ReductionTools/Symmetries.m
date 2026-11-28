@@ -602,7 +602,7 @@ Options[DeleteEquivalentSolutions] :=
   ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
-  Module[{ zeroPositions, result, time, invariant, zeroFs, braidedCheck, check, dsoln,
+  Module[{ zeroPositions, result, time, invariant, zeroFs, braidedCheck, check, invVals,
     symbols },
 
     If[ Length @ soln === 0, Return @ soln ];
@@ -649,12 +649,14 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
 
         invariant = CompleteInvariant[ ring, "Zeros" -> zeroFs, "IncludeOnly" -> symbols ];
         
-        dsoln = Dispatch/@soln;
+        (* Evaluate (and simplify) the invariants once per solution instead of once per
+           comparison *)
+        invVals = check[ invariant /. Dispatch[#] ]& /@ soln;
 
         soln[[ 
           DeleteDuplicates[ 
             Range @ Length @ soln, 
-            intersectingQ[ invariant/.dsoln[[#1]], invariant/.dsoln[[#2]], check ]& 
+            intersectingQ[ invVals[[#1]], invVals[[#2]], Identity ]&
           ] 
         ]]
 
