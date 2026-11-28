@@ -567,12 +567,24 @@ NotInvalidNonZeroSolutionQ[ {}, _ ][ _ ] :=
 NotInvalidNonZeroSolutionQ[ eqns_, preEqCheck_ ][ soln_ ] :=
   With[
     {
-      filledInEqns = Expand[ Map[ preEqCheck, eqns/.Dispatch[soln], {2} ] ]
+      filledInEqns = eqns/.Dispatch[soln] ,
+      invalidPattern =
+        False | HoldPattern[ 0 == Times[__] ] | HoldPattern[ Times[__] == 0 ] |
+        HoldPattern[ Power[__] == 0 ] | HoldPattern[ 0 == Power[__] ]
     },
-    FreeQ[
-      filledInEqns,
-      False | HoldPattern[ 0 == Times[__] ] | HoldPattern[ Times[__] == 0 ] | 
-      HoldPattern[ Power[__] == 0 ] | HoldPattern[ 0 == Power[__] ]
+    (* Cheap test first. Then the equations are simplified one by one and we stop at the
+       first invalid one. *)
+    !MemberQ[ filledInEqns, False ] &&
+    Catch[
+      Do[
+        If[
+          MatchQ[ Expand[ preEqCheck /@ eq ], invalidPattern ],
+          Throw[ False, "InvalidSolution" ]
+        ],
+        { eq, filledInEqns }
+      ];
+      True,
+      "InvalidSolution"
     ]
   ];
 
@@ -1058,17 +1070,17 @@ Options[UpdateAndCheck] :=
 UpdateAndCheck[ {}, __ ] = { };
 
 UpdateAndCheck[ exprList_List, sol_, testf_, OptionsPattern[] ] :=
-  Module[ { newExpr, preEqCheck, simplify, testedExpr },
+  Module[ { newExpr, preEqCheck, simplify, testedExpr, dsol },
 
     If[ exprList === {}, Return @ {} ];
 
     preEqCheck = OptionValue["PreEqualCheck"];
     simplify   = OptionValue["SimplifyIntermediateResultsBy"];
-
+    dsol       = Dispatch @ sol;
     Catch[
       Reap[
         Do[
-          newExpr = simplify /@ ReplaceAll[ e, Dispatch @ sol ];
+          newExpr = simplify @ ReplaceAll[ e, dsol ];
 
           testedExpr = testf[ preEqCheck @ newExpr ];
           If[ testedExpr === False, Throw @  { False } ];

@@ -37,6 +37,8 @@ FusionCategory::invalidpsymbols =
   "The pivotal structure is not a valid solution to the pivotal equations. This might be due Mathematica being unable to simplify certain expressions. If so, use the option \"PreEqualCheck\" to force simplification. Invalid equations:\n`1`";
 FusionCategory::invaliddata = 
   "The data provided does not correspond to a fusion category."
+FusionCategory::unknownring = 
+  "The Option \"ReplaceByKnownRing\"-> True was provided but the ring can't be found in the data set."
 
 Options[ FusionCategory ] =
   {
@@ -64,47 +66,44 @@ Options[ InitializeFusionCategory ] :=
 InitializeFusionCategory[ ops:OptionsPattern[] ] :=
   Module[
     { ring, fSymbols, rSymbols, preEqualCheck, skipCheck, pivStruct, twists, sMat, modular },
-    ring =
-      OptionValue[ "FusionRing" ];
-    fSymbols =
-      OptionValue[ "FSymbols" ];
-    rSymbols =
-      OptionValue[ "RSymbols" ];
-    preEqualCheck =
-      OptionValue[ "PreEqualCheck" ];
-    skipCheck =
-      OptionValue[ "SkipCheck" ];
-    pivStruct =
-      OptionValue[ "PivotalStructure" ];
-    twists =
-      OptionValue[ "Twists" ];
-    sMat =
-      OptionValue[ "SMatrix" ];
-    modular =
-      OptionValue[ "Modular" ];
+    ring          = OptionValue[ "FusionRing" ];
+    fSymbols      = OptionValue[ "FSymbols" ];
+    rSymbols      = OptionValue[ "RSymbols" ];
+    preEqualCheck = OptionValue[ "PreEqualCheck" ];
+    skipCheck     = OptionValue[ "SkipCheck" ];
+    pivStruct     = OptionValue[ "PivotalStructure" ];
+    twists        = OptionValue[ "Twists" ];
+    sMat          = OptionValue[ "SMatrix" ];
+    modular       = OptionValue[ "Modular" ];
 
     If[
       !skipCheck && 
       !ValidInitalizationDataQ[ ring, fSymbols, rSymbols, pivStruct, preEqualCheck ],
-      Message[ FusionCategory::invaliddata ]
+      Message[ FusionCategory::invaliddata ]; Abort[]
     ];
 
     If[ 
       OptionValue["ReplaceRingByKnownRing"], 
-      ring = Hold[FRBC][ FC @ ReplaceByKnownRing @ ring ]
+      knownRing = ReplaceByKnownRing @ ring;
+
+      If[ MissingQ @ knownRing, Message[FusionCategory::unknownring]; Abort[] ];
+
+      perm = WhichPermutation[ ring, knownring ];
+
+      ring = Hold[ PermutedRing[ equivRing, FRBC[#] ]&][ FC @ knownRing ]
     ];
 
     Association[
-      "FusionRing"                -> ring,
-      "FSymbols"                  -> fSymbols,
-      "RSymbols"                  -> rSymbols,
-      "PivotalStructure"          -> pivStruct,
-      "Twists"                    -> twists,
-      "SMatrix"                   -> sMat,
-      "Modular"                   -> modular,
-      "FormalParameters"          -> OptionValue["FormalParameters"],
-      "Unitary"                   -> OptionValue["Unitary"],
-      "Names"                     -> OptionValue["Names"]
+      "FusionRing"       -> ring,
+      "FSymbols"         -> fSymbols,
+      "RSymbols"         -> rSymbols,
+      "PivotalStructure" -> pivStruct,
+      "Twists"           -> twists,
+      "SMatrix"          -> sMat,
+      "Modular"          -> modular,
+      "FormalParameters" -> OptionValue["FormalParameters"],
+      "Unitary"          -> OptionValue["Unitary"],
+      "Names"            -> OptionValue["Names"]
     ]
   ];
 
@@ -122,7 +121,7 @@ ValidInitalizationDataQ[ ring_, fsymbols_, rsymbols_, psymbols_, preEqualCheck_ 
         Message[ FusionCategory::wrongringformat ]; False,
       !MissingQ[ rsymbols ] && !ProperRSymbolRulesQ[ rsymbols ],
         Message[ FusionCategory::wrongrsymbolsformat ]; False,
-      !TrueQ[(vc = CheckPentagonEquations[ ring, fsymbols, "PreEqualCheck" -> preEqualCheck ])],
+      !TrueQ[vc = CheckPentagonEquations[ ring, fsymbols, "PreEqualCheck" -> preEqualCheck ]],
         Message[ FusionCategory::invalidfsymbols, vc[[2]] ]; False,
       !MissingQ[rsymbols] && 
       !TrueQ[
@@ -182,7 +181,7 @@ Options[CheckPentagonEquationsWithoutMultiplicity] =
   Options[CheckPentagonEquations];
 
 CheckPentagonEquationsWithoutMultiplicity[ ring_, fSymbols_, opts:OptionsPattern[] ] := 
-  Block[ { a, b, c, d, e, f, g, l, k, r, rr, lFInd, zsc, nzsc, trivVacQ, knowns, matches1, matches2, matches3, eqn, sF },
+  Block[ { a, b, c, d, e, f, g, l, k, r, rr, lFInd, zsc, nzsc, check, matches1, matches2, matches3, eqn, sF },
     check     = OptionValue["PreEqualCheck"];
     r         = Rank[ring];
     rr        = Range @ r;
@@ -295,7 +294,7 @@ CheckHexagonEquations[ ring_, fSymbols_, rSymbols_, opts:OptionsPattern[] ] :=
   If[ 
     Mult @ ring === 1, 
     CheckHexagonEquationsWithoutMultiplicity[ ring, fSymbols, rSymbols, opts ],
-    CheckHexagonEquations::notimplementedyet
+    Message[CheckHexagonEquations::notimplementedyet]; Abort[]
   ];
 
 Options[CheckHexagonEquationsWithoutMultiplicity] = 
@@ -539,7 +538,7 @@ FusionCategoryByCode::usage =
 	"FusionCategoryByCode[sevenTuple] returns the fusion category with formal code equal to sevenTuple."<>
   "\nFusionCategoryByCode[sixTuple] returns the multiplicity-free category with formal code equal to sixTuple.";
 
-FusionRingByCode::notsixorseventuple = 
+FusionCategoryByCode::notsixorseventuple = 
 	"The input `1` should be a six or seventuple of natural numbers.";
 
 PackageExport["FCBC"]
@@ -592,8 +591,8 @@ FusionCategories::badarg =
 
 FusionCategories[ ring_FusionRing ] :=
   Module[ { fc = FC @ ring, cats },
-    If[ Mult[fc] > 1, Return @ Missing["NoCatsWithMultiplicityInDatabase"] ];
-    If[ Rank[fc] > 7, Return @ Missing["OnlyRingsUpToRank7InDatabase"] ];
+    If[ Mult[ring] > 1, Return @ Missing["NoCatsWithMultiplicityInDatabase"] ];
+    If[ Rank[ring] > 7, Return @ Missing["OnlyRingsUpToRank7InDatabase"] ];
     If[ MissingQ[fc], fc = FC @ ReplaceByKnownRing[ring] ];
     If[ MissingQ[fc], Return @ Missing["RingNotInDB"] ];
 

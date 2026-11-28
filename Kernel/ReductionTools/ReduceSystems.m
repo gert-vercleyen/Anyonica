@@ -265,7 +265,7 @@ Options[ReduceBinSysHermite] :=
   Join[
     Options[ ReduceSemiLinModZ ],
     { 
-      "SimplifyIntermediateResultsBy" -> Identity,
+      "SimplifyIntermediateResultsBy" -> RootReduce,
       "ExternalEvaluation" -> None,
       "Session" -> None
     }
@@ -287,16 +287,17 @@ ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] :=
 
     eqns = TEL @ Map[ simplify, preEqns ]; 
 
-    (* Check for trivial system *)
-    If[ 
-      eqns === {},
-      Return @ <| "Polynomials" -> {}, "Assumptions" -> True, "Values" -> Thread[vars->vars] |>
-    ];
 
     { t, result } = 
     AbsoluteTiming[
 
-      printlog["RBSVHD:init", { procID, Length @ eqns } ]; 
+      printlog["RBSVHD:init", { procID, eqns, vars } ]; 
+
+      (* Check for trivial system *)
+      If[ 
+        eqns === {},
+        Return @ <| "Polynomials" -> {}, "Assumptions" -> True, "Values" -> Thread[vars->vars] |>
+      ];
 
       Catch[
 
@@ -452,7 +453,10 @@ Options[ ReduceByBinomials ] :=
   Join[
     Options[ SolveBinomialSystem ],
     Options[ ReduceBinomialSystem ],
-    { "MaxNumberOfBinomialEquations" -> Infinity }
+    { 
+      "MaxNumberOfBinomialEquations" -> Infinity,
+      "TrimUsingInvariants" -> False
+    }
   ];
 
 CheckArgs[ sumEqns_, binomialEqns_, vars_ ] :=
@@ -478,12 +482,13 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
   CheckArgs[ sumEqns, binomialEqns, vars ];
   Module[{
     SolveRepeatedly, firstSystems, constraints, invertibleMatrices, polynomialConstraints, simplify,
-    preEqCheck, procID, absTime, result, maxNBin, newBinEqns, newNonBinEqns
+    preEqCheck, procID, absTime, result, maxNBin, newBinEqns, newNonBinEqns, invars
     },
     invertibleMatrices    = OptionValue["InvertibleMatrices"];
     polynomialConstraints = OptionValue["PolynomialConstraints"];
     simplify              = OptionValue["SimplifyIntermediateResultsBy"];
     preEqCheck            = OptionValue["PreEqualCheck"];
+    invars                = OptionValue["TrimUsingInvariants"];
     procID                = ToString[Unique[]];
 
     printlog["RBM:init", {procID, sumEqns, binomialEqns, vars, s, {opts}}];
@@ -491,16 +496,19 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
     { absTime, result } =
     AbsoluteTiming[
 
-      SolveRepeatedly[ { {}, nonBinEqns_ }, _, _, prevSols_, _  ] :=
+      (* The last argument contains the invariants (or False), expressed in the variables
+         that the binomial equations of that call are solved for *)
+      SolveRepeatedly[ { {}, nonBinEqns_ }, _, _, prevSols_, _, _ ] :=
         Sow[ { nonBinEqns, prevSols } ];
 
-      SolveRepeatedly[ { binEqns_, nonBinEqns_ }, variables_, s[i_], prevSols_, constr_ ] :=
+      SolveRepeatedly[ { binEqns_, nonBinEqns_ }, variables_, s[i_], prevSols_, constr_, invs_ ] :=
         Module[ { updatedSystems },
           updatedSystems =
             AddOptions[opts][SolveAndUpdate][
               binEqns, nonBinEqns, constr, variables, s[i],
               "NonSingular"   -> True,
-              "Symmetries"    -> None  (* Symmetries are exhausted by first call. If not set to None, the original symmetries are used and an error occurs  *)
+              "Symmetries"    -> None,  (* Symmetries are exhausted by first call. If not set to None, the original symmetries are used and an error occurs  *)
+              "TrimUsingInvariants" -> invs (* The invariants from opts are still expressed in the original variables *)
             ];
 
           If[ updatedSystems === {}, Return @ {} ];
@@ -511,7 +519,8 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
               GetVariables[ Normal @ sys["Equations"], s[i] ] ,
               s[i+1],
               Normal @ prevSols /. sys["Solution"],
-              sys["Constraints"]
+              sys["Constraints"],
+              UpdateInvariants[ invs, sys["Solution"] ]
             ]
             ,
             { sys, updatedSystems }
@@ -537,7 +546,8 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
             GetVariables[ Normal @ sys["Solution"], s[1] ],
             s[2],
             Normal @ sys["Solution"],
-            sys["Constraints"]
+            sys["Constraints"],
+            UpdateInvariants[ invars, sys["Solution"] ]
           ]
           ,
           { sys, firstSystems }
@@ -561,17 +571,27 @@ RBB::usage =
 RBB = ReduceByBinomials;
 
 
+(* Expresses the invariants in terms of the variables that appear in the right hand sides of sol *)
+UpdateInvariants[ False, _ ] :=
+  False;
+
+UpdateInvariants[ invars_, sol_ ] :=
+  invars /. sol;
+
+
 Options[SolveAndUpdate] := Options[ReduceByBinomials];
 
 (* Solves binEqns, updates sumEqns and constraints and checks for validity.
   A list of triples { sumEqns_i, sol_i, constr_i } is returned
 *)
 SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern[] ] :=
-  Module[{ soln, solve, preEqCheck, simplify, simplifySolutions, procID, absTime, result, eqnSolConstr, notInvalidPos },
+  Module[{ soln, solve, preEqCheck, simplify, simplifySolutions, procID, absTime, result, eqnSolConstr, notInvalidPos,
+    newSoln, invars, invVals },
     simplify   = OptionValue["SimplifyIntermediateResultsBy"];
     preEqCheck = OptionValue["PreEqualCheck"];
     solve      = If[ OptionValue["NonSingular"], SNSBS, SBS ];
     procID     = ToString[ Unique[] ];
+    invars     = OptionValue @ "TrimUsingInvariants";
 
     simplifySolutions =
       Function[
@@ -596,6 +616,22 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
           AddOptions[opts][solve][ binEqns, vars, s ]
         ];
 
+      If[
+        invars === False
+        ,
+        newSoln = soln
+        ,
+        printlog["SAU:using_invariants", {procID,Length @ soln}];
+
+        (* Solutions for which all invariants coincide, as expressions in the new variables,
+           only differ by a gauge transform so we keep one of them *)
+        invVals = preEqCheck[ invars /. # ]& /@ soln;
+
+        newSoln = soln[[ DeleteDuplicatesBy[ Range @ Length @ soln, invVals[[#]]& ] ]];
+
+        printlog["SAU:reduced_systems", {procID, Length @ newSoln }];
+      ];
+
       eqnSolConstr =
         Table[
           {
@@ -603,7 +639,7 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
             sol,
             AddOptions[opts][UpdateConstraints][ constraints, sol ]
           },
-          { sol, soln }
+          { sol, newSoln }
         ];
 
       printlog["SAU:updated_sys", {procID, eqnSolConstr[[;;,1]], eqnSolConstr[[;;,3]] } ];
@@ -613,13 +649,13 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         Position[
           eqnSolConstr,
           { e_, sl_, c_ } /;
-          NotInvalidNonZeroSolutionQ[e,preEqCheck][sl] && c =!= {False},
+          c =!= {False} && NotInvalidNonZeroSolutionQ[e,preEqCheck][sl],
           {1}
         ];
 
       If[
-        Length[notInvalidPos] != Length[soln],
-        printlog["SAU:invalid_positions", {procID, Complement[ Range @ Length @ soln, notInvalidPos ] } ]
+        Length[notInvalidPos] != Length[newSoln],
+        printlog["SAU:invalid_positions", {procID, Complement[ Range @ Length @ newSoln, notInvalidPos ] } ]
       ];
 
       Table[
@@ -630,7 +666,6 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         |>,
         { i, notInvalidPos }
       ]
-
     ];
 
     printlog["SAU:remainingsol", {procID,soln,result}];
@@ -642,8 +677,8 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
 
 Options[UpdateConstraints] =
 {
-  "SimplifyIntermediateResultsBy" -> Identity,
-  "PreEqualCheck" -> Identity
+  "SimplifyIntermediateResultsBy" -> RootReduce,
+  "PreEqualCheck" -> RootReduce 
 };
 
 PackageScope["UpdateConstraints"]
@@ -733,9 +768,9 @@ ReduceByLinearity::usage =
 Options[ReduceByLinearity] :=
 Join[
   {
-    "SimplifyIntermediateResultsBy" -> Identity,
+    "SimplifyIntermediateResultsBy" -> RootReduce,
     "ReduceByLinearityMaxMemoryFactor" -> .9,
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce
   },
   Options[SimplestLinearRule]
 ];

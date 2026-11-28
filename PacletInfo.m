@@ -1,7 +1,7 @@
 PacletObject[
   <| 
     "Name"->"Anyonica", 
-    "Version"->"0.9.21.0",
+    "Version"->"0.9.22.0",
     "Extensions"->{
       {
       "Kernel", 
