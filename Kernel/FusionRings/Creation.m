@@ -128,7 +128,7 @@ CheckArgs[ops:OptionsPattern[]] :=
 
 InitializeFusionRing[ ops:OptionsPattern[] ] :=
   (
-    CheckArguments[ops];
+    CheckArgs[ops];
     With[{
       multTab =
         "MultiplicationTable" // OptionValue // Developer`ToPackedArray,
