@@ -897,7 +897,7 @@ ReduceByLinearity[ polList_List, s_, opts:OptionsPattern[] ] :=
             Thread[
               Union[
                 Map[ RCF, Join[ nonZeroPols, denominators ] ],
-                GetVariables[ polList, s ]
+                GetVariables[ polList, s ]/.rules
               ] != 0
             ],
             Backsubstitution -> True
