@@ -1104,6 +1104,38 @@ PowerDot[ a_, b_ ] :=
     Inner[ Power, a, Transpose @ b, Times ]
   ];
 
+PowerDot[ l_, m_SparseArray ] :=
+  Module[{groupedRules, nrows},
+    nrows = First @ Dimensions @ m;
+    Which[
+      MatchQ[ l, {1 ..}]
+      ,
+      ConstantArray[1, nrows]
+      ,
+      MemberQ[ l, 0 ]
+      ,
+      ConstantArray[0, nrows]
+      ,
+      True
+      ,
+      groupedRules = 
+        GroupBy[ 
+          Most @ ArrayRules @ m, 
+          First @* First -> ({#[[1, 2]], #[[2]]} &)
+        ];
+
+      Table[
+        Inner[
+          Power,
+          l[[groupedRules[[i]][[;; , 1]]]],
+          groupedRules[[i]][[;; , 2]], 
+          Times
+        ],
+        {i, nrows}
+      ]
+    ]
+  ];
+
 PackageScope["ConsistentQ"]
 
 Options[ConsistentQ] :=
