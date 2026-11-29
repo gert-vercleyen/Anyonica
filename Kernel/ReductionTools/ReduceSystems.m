@@ -617,7 +617,7 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         ];
 
       If[
-        invars === False
+        invars === False || Length[soln] === 1
         ,
         newSoln = soln
         ,
