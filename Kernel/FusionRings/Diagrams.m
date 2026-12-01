@@ -39,39 +39,35 @@ LeftTreeDiagram[ labels_ ] :=
     ];
 
     vPoints =
-    RotationTransform[ -Pi/4 ] /@
-    Table[
-      { i, i },
-      { i, 0, level }
-    ];
+      RotationTransform[ -Pi/4 ] /@
+      Table[
+        { i, i },
+        { i, 0, level }
+      ];
 
-    hLine =
-    Line[ { vPoints[[1]], hPoints[[-2]], hPoints[[-1]] } ];
+    hLine = Line[ { vPoints[[1]], hPoints[[-2]], hPoints[[-1]] } ];
 
-    vLines =
-    Line[ Transpose[ { hPoints[[;;-2]], vPoints[[2;;]] } ] ];
+    vLines = Line[ Transpose[ { hPoints[[;;-2]], vPoints[[2;;]] } ] ];
 
-    vLabelOffset =
-    ConstantArray[ { 0, .25 }, level + 1 ];
+    vLabelOffset = ConstantArray[ { 0, .25 }, level + 1 ];
 
-    hLabelOffset =
-    ConstantArray[ { Sqrt[2]/8 , -3Sqrt[2]/8 }, level - 1  ];
+    hLabelOffset = ConstantArray[ { Sqrt[2]/8 , -3Sqrt[2]/8 }, level - 1  ];
 
     labelCoordinates =
-    Join[
-      vPoints + vLabelOffset,
-      hPoints[[;;-3]] + hLabelOffset,
-      { hPoints[[-1]] + { 0, -.25 } }
-    ];
+      Join[
+        vPoints + vLabelOffset,
+        hPoints[[;;-3]] + hLabelOffset,
+        { hPoints[[-1]] + { 0, -.25 } }
+      ];
 
     insets =
-    MapThread[
-      Inset,
-      {
-        labels,
-        labelCoordinates
-      }
-    ];
+      MapThread[
+        Inset,
+        {
+          labels,
+          labelCoordinates
+        }
+      ];
 
     Graphics[
       {
