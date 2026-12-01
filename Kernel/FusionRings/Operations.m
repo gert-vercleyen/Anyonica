@@ -238,7 +238,7 @@ Options[TensorProduct];
 
 Unprotect[TensorProduct];
 
-Options[TensorProduct] =
+Options[TensorProduct] :=
 Join[
   Options[FusionCategory],
   Options[FusionRing],
