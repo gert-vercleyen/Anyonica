@@ -50,9 +50,8 @@ PermutedRing[ r_FusionRing?FusionRingQ, perm_List ] :=
     Sequence[
       "MultiplicationTable"         -> newMultTab,
       "Names"                       -> Names[r],
-      "ElementsName"                -> ElementsName[r],
+      "ElementsName"                -> r["ElementsName"],
       "ElementNames"                -> ElementNames[r],
-      "Barcode"                     -> Barcode @ r,
       "FormalParameters"            -> FC @ r,
       "DirectProductDecompositions" -> r["DirectProductDecompositions"],
       "SubFusionRings"              -> PermuteSubRingParticles[ r["SubFusionRings"], properPerm ],
