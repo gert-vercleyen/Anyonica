@@ -114,7 +114,7 @@ Options[PermutedFusionCategory] :=
 
 (*TODO: include dims ... *)
 PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
-  Module[ { pVec, permuteSymbols, permutedRing, sMat },
+  Module[ { pVec, permutedRing, sMat },
     pVec =
       Permute[ Range @ Length @ perm, PermutationCycles @ perm ];
 
@@ -122,9 +122,6 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
       pVec === Range @ Rank @ cat,
       Return @ cat
     ];
-
-    permuteSymbols =
-      Sort @ MapAt[ ReplaceAll[ i_Integer :> pVec[[i]] ] , #, { All, 1 } ]&;
 
     permutedRing = 
       PermutedRing[ FusionRing @ cat, perm ];
@@ -137,9 +134,9 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
 
     AddOptions[ Normal @ data ][FusionCategory][
       "FusionRing"        -> permutedRing,
-      "FSymbols"          -> permuteSymbols @ FSymbols @ cat,
-      "RSymbols"          -> If[ BraidedQ[cat], permuteSymbols @ RSymbols @ cat, RSymbols[cat] ],
-      "PivotalStructure"  -> permuteSymbols @ PivotalStructure @ cat,
+      "FSymbols"          -> PermuteSymbols @ FSymbols @ cat,
+      "RSymbols"          -> If[ BraidedQ[cat], PermuteSymbols @ RSymbols @ cat, RSymbols[cat] ],
+      "PivotalStructure"  -> PermuteSymbols @ PivotalStructure @ cat,
       "Twists"            -> twists,
       "SMatrix"           -> sMat,
       "FormalParameters"  -> FormalCode @ cat,
