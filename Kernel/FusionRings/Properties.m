@@ -524,18 +524,15 @@ InjectionForm::usage =
 
 InjectionForm[ ring_FusionRing?FusionRingQ, subring_FusionRing?FusionRingQ ] :=
   Module[{ mt, rs, mts, equivTable,	permutation, possiblePerms },
-    mt =
-    MT @ ring;
-    rs =
-    Rank @ subring;
-    mts =
-    MT @ subring;
+    mt  = MT @ ring;
+    rs  = Rank @ subring;
+    mts = MT @ subring;
 
     equivTable =
-    SelectFirst[
-      SubRingTables[ mt ],
-      EquivalentMultiplicationTableQ[ mts, #["MultTab"] ]&
-    ];
+      SelectFirst[
+        SubRingTables @ mt ,
+        EquivalentMultiplicationTableQ[ mts, #["MultTab"] ]&
+      ];
 
     If[
       MissingQ[equivTable],
@@ -543,21 +540,21 @@ InjectionForm[ ring_FusionRing?FusionRingQ, subring_FusionRing?FusionRingQ ] :=
     ];
 
     possiblePerms =
-    With[ { diagonalChannels = Rest[ Count[ x_/; x > 0 ] /@ Diagonal[ # ] ]& },
-      Prepend[1] /@ (
-        AllPermutations[
-          diagonalChannels[ mts ],
-          diagonalChannels[ equivTable["MultTab"] ]
-        ] + 1
-      )
-    ];
+      With[ { diagonalChannels = Rest[ Count[ x_/; x > 0 ] /@ Diagonal[ # ] ]& },
+        Prepend[1] /@ (
+          AllPermutations[
+            diagonalChannels[ mts ],
+            diagonalChannels[ equivTable["MultTab"] ]
+          ] + 1
+        )
+      ];
 
     permutation =
-    FirstCase[ possiblePerms, s_/; mts[[s,s,s]] == equivTable["MultTab"] ];
+      FirstCase[ possiblePerms, s_/; mts[[s,s,s]] == equivTable["MultTab"] ];
 
     Association @@
     Thread[
-      Range[ rs ] -> equivTable["Subset"][[permutation]]
+      permutation -> equivTable["Subset"]
     ]
   ];
 
