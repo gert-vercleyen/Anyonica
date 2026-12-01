@@ -364,7 +364,7 @@ FusionCategoryAutomorphisms[ cat_FusionCategory, u_, opts:OptionsPattern[] ] :=
 		reducedSystem }, 
 		ring = FusionRing @ cat; 
 		
-		If[ Rank @ ring === 1, Return @ { {1}, { u[1,1,1] -> 1 } } ];
+		If[ Rank @ ring === 1, Return @ {{ {1}, { u[1,1,1] -> 1 } }} ];
 
 		FRAuth = 
 			If[ 
