@@ -168,10 +168,13 @@ LeftOrderedFusionTrees::usage =
   "horizontal labels of the fusion tree (input anyons) and the last n labels denote the diagonal labels "<>
   "(fusion outcomes) from top to bottom.";
 
-LeftOrderedFusionTrees[ ring_FusionRing, level_ ] :=
-  coupleLeftTree /@
-  allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ];
-
+LeftOrderedFusionTrees[ ring_FusionRing, level_Integer ] :=
+  If[ 
+    level == 1,
+    NZSC @ ring,
+    coupleLeftTree /@
+    allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ];
+  ];
 
 PackageExport["RightOrderedFusionTrees"]
 
@@ -182,8 +185,12 @@ RightOrderedFusionTrees::usage =
   "top to bottom.";
 
 RightOrderedFusionTrees[ ring_FusionRing?FusionRingQ, level_ ] :=
-  coupleRightTree /@
-  allChains[ validTwoLevelRightTreeQ, NZSC[ ring ], level ];
+  If[
+    level == 1,
+    NZSC @ ring,
+    coupleRightTree /@
+    allChains[ validTwoLevelRightTreeQ, NZSC[ ring ], level ]
+  ];
 
 
 (* allChains builds a list of all possible chains of length <level> \
@@ -197,7 +204,8 @@ allChains[ matchq_ , obj_, level_] :=
       Reap[
         sowChains[ matchq, obj, level, List /@ obj ];
       ][[2]],
-      2] /. {{x__}} :> {x}
+      2
+    ]
   ];
 
 (* Basic recursive building block of allChains *)
@@ -253,8 +261,8 @@ edgeLabels - a list of combinations of internal edge labels corresponding to the
 PackageExport["LeftHandedBasis"]
 
 LeftHandedBasis::usage = 
-"LeftHandedBasis[ cat, nAnyons, a] returns a list of lists of internal edge labels corresponding to the possible left handed basis trees for a given number nAnyons of total anyons each of type a from modular fusion category cat.  Each sublist is ordered from bottom to top and assumes vacuum 
-total charge, so that each of the sublists will have 1 as the first element.";
+  "LeftHandedBasis[ cat, nAnyons, a] returns a list of lists of internal edge labels corresponding to the possible left handed basis trees for a given number nAnyons of total anyons each of type a from a unitary modular fusion category cat.  Each sublist is ordered from bottom to top and assumes vacuum 
+  total charge, so that each of the sublists will have 1 as the first element.";
 
 LeftHandedBasis::categorynotmodular =
   "The fusion category `1` is not modular";
@@ -266,7 +274,7 @@ LeftHandedBasis::incorrectnumberofanyons =
   "nAnyons `1` is not sufficient, need 3 or more anyons for a qubit";
 
 LeftHandedBasis[cat_FusionCategory,nAnyons_, a_]:=
-  Module[{basisList, ring},
+  Module[{validStructConst, ring},
   (*Check validity of various inputs*)
     If[
       !ModularQ[cat],
