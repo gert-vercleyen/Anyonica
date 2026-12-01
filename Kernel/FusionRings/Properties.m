@@ -562,7 +562,7 @@ InjectionForm[ ring_FusionRing?FusionRingQ, subring_FusionRing?FusionRingQ ] :=
 PackageExport["SubFusionRingQ"]
 
 SubFusionRingQ::usage =
-  "SubFusionRingQ[ ring, subRing ] returns True if subRing is a sub-ring of ring.";
+  "SubFusionRingQ[ ring, subRing ] returns True if subRing is a proper Fusion sub-ring of ring.";
 
 SubFusionRingQ[ ring_FusionRing, subring_FusionRing ] :=
   With[ { subrings = SubFusionRings[ring][[;;,2]] },
