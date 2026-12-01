@@ -274,7 +274,7 @@ ReplaceByKnownRing[ ring_ ] :=
 
     If[ MissingQ[equivRing], Return @ ring ];
 
-    PermutedRing[ equivRing, WhichPermutation[ ring, equivRing ] ]
+    PermutedRing[ equivRing, WhichPermutation[ equivRing, ring ] ]
 
   ];
 
