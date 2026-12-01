@@ -1053,11 +1053,6 @@ UG::usage =
   "Shorthand for UniversalGrading."
 
 
-PackageExport["AllGradings"]
-
-AllGradings::usage = 
-  "AllGradings[ r ] returns all possible gradings of the fusion ring r.";
-
 PackageExport["FusionRingCommutator"]
 
 FusionRingCommutator::usage =
