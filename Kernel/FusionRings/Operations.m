@@ -139,7 +139,7 @@ Options[SortedRing] =
   { "SortBy" -> "FPDims" };
 
 SortedRing[ r_FusionRing?FusionRingQ, OptionsPattern[] ] :=
-  With[{
+  Module[{
     permVec =
       Which[
         OptionValue["SortBy"] == "Selfdual-Conjugates"
@@ -148,7 +148,7 @@ SortedRing[ r_FusionRing?FusionRingQ, OptionsPattern[] ] :=
         ,
         OptionValue["SortBy"] == "Conjugates-Selfdual"
         ,
-        PermVecSDConj[r]//Reverse
+        PermVecSDConj[r]//Reverse//RotateRight
         ,
         True,
         PermVecQD[r]
@@ -179,8 +179,8 @@ PermVecQD[r_FusionRing?FusionRingQ, OptionsPattern[] ] :=
     Prepend[
       If[ OptionValue["Order"] == "Increasing",
         Identity,
-        Reverse
-      ] @ SortBy[ range, N[ qds[[#]], 100 ]& ],
+        RotateLeft @* Reverse
+      ] @ SortBy[ range, InfN[ qds[[#]], 100 ]& ],
       1
     ]
   ];
