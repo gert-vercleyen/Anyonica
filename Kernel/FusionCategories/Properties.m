@@ -60,6 +60,9 @@ PivotalStructure::usage =
 PivotalStructure[ FusionCategory[data_]] :=
   data["PivotalStructure"];
 
+PivotalQ[ cat_FusionCategory ] := 
+	!MissingQ[ PivotalStructure @ cat ]
+
 
 PackageExport["AllPivotalStructures"]
 
@@ -147,12 +150,19 @@ QuantumDimensions::usage =
   "QuantumDimensions[cat] returns a list of dimensions \!\(\*SuperscriptBox[\(Tr\), \(L\)]\)(a) of the simple objects "<>
   "of the fusion category cat";
 
+QuantumDimensions::nopivot = 
+	"The fusion category has no pivotal structure";
+
 QuantumDimensions[ cat_FusionCategory ] :=
-  With[{ d = CC[cat] },
-    Table[
-      \[ScriptD][a] -> \[ScriptP][a] / F[d[a],a,d[a],d[a],1,1], { a, Rank @ cat }
-    ]/.FSymbols[cat]/.PivotalStructure[cat]
-  ];
+	If[ 
+		PivotalQ @ cat,
+		With[{ d = CC[cat] },
+			Table[
+				\[ScriptD][a] -> \[ScriptP][a] / F[d[a],a,d[a],d[a],1,1], { a, Rank @ cat }
+			]/.FSymbols[cat]/.PivotalStructure[cat]
+		],
+		Message[]; Return @ Missing[]
+	];
 
 PackageExport["RibbonQ"]
 
@@ -190,20 +200,24 @@ PackageExport["SphericalQ"]
 SphericalQ::usage =
   "SphericalQ[cat] returns True if cat is a sperical fusion category.";
 
-SphericalQ::nodims =
-  "The category has no quantum dimensions so can not be checked for sphericality.";
+SphericalQ::notpivotal =
+  "The category has no pivotal structure so can not be checked for sphericality.";
 
 SphericalQ[ cat_FusionCategory ] :=
-  With[ { dims = QuantumDimensions[cat] },
-    If[
-      MissingQ[ dims ],
-      Message[ SphericalQ::nodims ]; $Failed,
-      And @@ 
-			Table[ 
-				RootReduce[ \[ScriptD][ pair[[1]] ] == \[ScriptD][ pair[[2]] ] /. dims ], 
-				{ pair, conjugatePairs @ cat } 
+	If[ 
+		!PivotalQ[cat],
+		Message[SphericalQ::notpivotal]; $Failed,
+		With[ { dims = QuantumDimensions[cat] },
+			If[
+				MissingQ[ dims ],
+				Message[ SphericalQ::nodims ]; $Failed,
+				And @@ 
+				Table[ 
+					RootReduce[ \[ScriptD][ pair[[1]] ] == \[ScriptD][ pair[[2]] ] /. dims ], 
+					{ pair, conjugatePairs @ cat } 
+				]
 			]
-    ]
+		]
   ];
 
 conjugatePairs[ cat_ ] := 
