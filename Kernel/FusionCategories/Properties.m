@@ -9,7 +9,10 @@ Package["Anyonica`"]
 ChangeProperty::badarg = 
 	"`1` should be a rule or a list of rules";
 
-ChangeProperty[ cat_FusionCategory, prop_ ] :=
+Options[ChangeProperty] := 
+	{ "SkipCheck" -> False, "PreEqualCheck" -> RootReduce };
+
+ChangeProperty[ cat_FusionCategory, prop_, ops:OptionsPattern[] ] :=
   Module[ {opts},
     opts = (* All defining properties of previous fusion cat *)
 		ReleaseHold @ Normal @ First[ List @@ cat ];
