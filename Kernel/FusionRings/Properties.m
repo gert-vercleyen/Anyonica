@@ -1062,6 +1062,12 @@ PackageExport["FusionRingCommutator"]
 
 FusionRingCommutator::usage =
   "FusionRingCommutator[ ring, subRing ] returns the commutator of subRing in ring.";
+  
+FusionRingCommutator::noncommutativering = 
+  "FusionRingCommutator only works for commutative fusion rings."
+
+FusionRingCommutator::notsubring = 
+  "`1` should be a fusion sub-ring of `2`"
 
 FusionRingCommutator[ ring_FusionRing, subRing_List ] :=
   Which[
