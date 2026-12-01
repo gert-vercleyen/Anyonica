@@ -190,16 +190,16 @@ PackageScope["PermVecSDConj"]
 (* Based on anti-particles *)
 Options[PermVecSDConj] = Options[PermVecQD];
 PermVecSDConj[r_FusionRing?FusionRingQ, OptionsPattern[]] :=
-  Module[{ apmat = AntiparticleMatrix[r], qds = FPDims[r], pairs, sdpos, nsdpos, qdSort},
+  Module[{ apmat = AntiparticleMatrix[r], qds = FPDims[r], pairs, qdSort},
     pairs =
       DeleteCases[ {1,1} ] @
       DeleteDuplicates[
-        SortBy[ #, Function[ x, N[ qds[[x]], { Infinity, 16 } ] ] ]& /@
+        SortBy[ #, Function[ x, InfN[ qds[[x]], 100 ] ] ]& /@
         Position[ apmat, 1 ]
       ];
 
     qdSort[ l_List ] :=
-      SortBy[ l, qds[[#]]& ];
+      SortBy[ l, InfN[qds[[#]],100]& ];
 
     If[ OptionValue["Order"] == "Increasing",
       Identity,
@@ -209,7 +209,7 @@ PermVecSDConj[r_FusionRing?FusionRingQ, OptionsPattern[]] :=
     Flatten[
       Join[
         qdSort @ Cases[ pairs, { a_Integer, a_Integer } :> a ],
-        qdSort /@ SortBy[ Cases[ pairs, {a_Integer,b_Integer}/; a != b], Max @ N[ qds[[#]], 100000 ] & ]
+        qdSort /@ SortBy[ Cases[ pairs, {a_Integer,b_Integer}/; a != b], Max @ InfN[ qds[[#]], 100 ] & ]
       ]
     ]
   ];
