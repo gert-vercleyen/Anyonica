@@ -21,7 +21,7 @@ FusionElement::usage =
 
 FusionElement /: FrobeniusPerronDimension[ FusionElement[ r_FusionRing?FusionRingQ, el_ ] ] :=
   FrobeniusPerronDimension[ FusionElement[ r, el ] ] =
-  (FrobeniusPerronDimension[ r ])[[ el ]];
+  (FrobeniusPerronDimensions[ r ])[[ el ]];
 
 FusionElement /: FPDim[  el_FusionElement  ] :=
   FrobeniusPerronDimension[ el ];
