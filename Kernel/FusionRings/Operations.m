@@ -253,9 +253,7 @@ FusionRing /: TensorProduct[ ring1:FusionRing[_], ring2:FusionRing[_], opts:Opti
 FusionRing /: TensorProduct[ ring1:FusionRing[_], ring2:FusionRing[_], rings__, opts:OptionsPattern[] ] :=
   TensorProduct[ TensorProduct[ ring1, ring2, opts ] , rings, opts ];
 
-(* For legacy reasons *)
-DirectProduct =
-  TensorProduct;
+Protect[TensorProduct]
 
 PackageExport["ReplaceByKnownRing"]
 
