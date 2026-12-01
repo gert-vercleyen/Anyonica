@@ -7,11 +7,16 @@ Package["Anyonica`"]
 
 
 FusionCategory /: ApplyGaugeTransform[ cat_FusionCategory, gaugeVals_, s_ ] :=
-  With[{ opts = Normal @ First @ ( List @@ cat ), p = PivotalStructure @ cat, d = CC[cat] },
+  With[{ 
+    opts = Normal @ First @ ( List @@ cat ), 
+    p = PivotalStructure @ cat, 
+    d = CC[cat],
+    r = FusionRing @ cat
+    },
     AddOptions[opts][FusionCategory][
       "FSymbols" -> ApplyGaugeTransform[ FSymbols @ cat, gaugeVals, s ],
       "RSymbols" -> If[ BraidedQ[cat], ApplyGaugeTransform[ RSymbols @ cat, gaugeVals, s ], Missing["NonBraidedCategory"] ],
-      "PivotalStructure" -> Table[ p[[a]] s[a,d[a],1]/s[d[a],a,1] /. gaugeVals, {a,Rank[cat]} ],
+      "PivotalStructure" -> Table[ \[ScriptP][a] -> (GaugeTransform[r,s][\[ScriptP][a]] /. p /. gaugeVals), {a,Rank[cat]} ],
       "SkipCheck" -> True
     ]
   ];
