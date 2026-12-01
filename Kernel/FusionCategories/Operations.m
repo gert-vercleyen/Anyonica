@@ -44,6 +44,7 @@ FusionCategory /: TensorProduct[ cat1: FusionCategory[_], cat2: FusionCategory[_
 
     r1 = Rank[cat1];
     r2 = Rank[cat2];
+    newrank = r1*r2;
 
     (* Describing F-symbols using sparse matrix and coming back will remove the non-trivial 0's 
        Therefore we substitute those for a dummy variable a, which we substitute back for 0 at
@@ -66,7 +67,10 @@ FusionCategory /: TensorProduct[ cat1: FusionCategory[_], cat2: FusionCategory[_
       sR1      = SparseArray[ RSymbols[cat1] /. R -> List, { r1, r1, r1 } ];
       sR2      = SparseArray[ RSymbols[cat2] /. R -> List, { r2, r2, r2 } ];
       rSymbols = simplify @ MapAt[ Apply[R], Most @ ArrayRules @ KroneckerProduct[ sR1, sR2 ], { All, 1 } ];
-      twists   = Flatten @ KroneckerProduct[ Values @ Twists @ cat1, Values @ Twists @ cat2 ];
+      twists   = Thread[ 
+                  Array[ \[ScriptT], newrank ] ->  
+                  Flatten @ KroneckerProduct[ Values @ Twists @ cat1, Values @ Twists @ cat2 ] 
+                ];
       modQ     = TrueQ[ ModularQ[cat1] && ModularQ[cat2] ];
       sMat     = KroneckerProduct[ SMatrix[cat1], SMatrix[cat2] ]
       ,
