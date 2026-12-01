@@ -574,7 +574,14 @@ CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
       ];
 
     result
-  ]
+  ]; 
+
+CompleteInvariant[ cat_FustionCategory, ops:OptionsPatter[] ] := 
+  Module[{zeros},
+    zeros = Cases[ FSymbols @ cat, HoldPattern[_->0] ];
+
+    AddOptions[ops][CompleteInvariants][FusionRing @ cat, "Zeros"->zeros]
+  ];
 
 
 PackageExport["DeleteEquivalentSolutions"]
