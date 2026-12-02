@@ -137,6 +137,11 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
 
         dEquiv = Dispatch @ properEquivalences;
 
+        (*
+        (* 
+          TODO: only check agains sumeqns that weren't used 
+          to find zero values *)
+
         sumSubsetPos = 
           With[{
             reducedEqns  = DeleteCases[True] @ ReduceMonomials @ sumEqns
@@ -155,6 +160,7 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
               TermCountEqnsPos[ reducedEqns, par ]
             ]
           ];
+        *)
 
         (* Convert the equations to a proposition. The equivalences only hold up to non-zero
            factors, so they may never be substituted in the equations themselves: equivalent
