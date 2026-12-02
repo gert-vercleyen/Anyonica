@@ -34,7 +34,7 @@ PentagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
     ,
     PentagonEquationsWithoutMultiplicity[ ring, opts ]
     ,
-    PentagonEquationsWithMultiplicity[ ring, opts ]
+    Print["Not implemented"]
   ];
 
 PackageExport["PE"]
