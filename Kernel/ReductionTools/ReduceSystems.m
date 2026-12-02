@@ -744,7 +744,6 @@ ReduceSystemByLinearity[ system_Association, s_, opts:OptionsPattern[] ] :=
 
     (* For simplicity*)
     CR = CoefficientRules;
-    OV = OptionValue;
 
     simplify          = OptionValue["SimplifyIntermediateResultsBy"];
     check             = OptionValue["PreEqualCheck"];
@@ -1135,6 +1134,27 @@ ReduceSystemByLinearity[ system_Association, s_, opts:OptionsPattern[] ] :=
 
   ];
 
+FindLinearRule[ pol_, s_ ] :=
+  Module[{ nonLinVars, linVars, var },
+    nonLinVars =
+    Cases[ { pol }, Power[ s[i__], _ ] :> s[i], { 1, 5 } ] // DeleteDuplicates;
+
+    linVars =
+    Tally @
+    Cases[
+      pol,
+      s[i__] /; FreeQ[s[i]] @ nonLinVars,
+      Infinity
+    ];
+
+    If[
+      linVars === {},
+      Return @ Missing[],
+      var =
+      MinimalBy[ linVars, Last, 1 ][[1,1]];
+      Collect[ pol, var ] /. a_. * var + b_ : 0 :> var -> <| "Denominator" -> a, "Numerator" -> -b |>
+    ]
+  ];
 
 
 (*
@@ -1386,27 +1406,6 @@ RBL::usage =
 RBL = ReduceByLinearity;
 
 
-FindLinearRule[ pol_, s_ ] :=
-  Module[{ nonLinVars, linVars, var },
-    nonLinVars =
-    Cases[ { pol }, Power[ s[i__], _ ] :> s[i], { 1, 5 } ] // DeleteDuplicates;
-
-    linVars =
-    Tally @
-    Cases[
-      pol,
-      s[i__] /; FreeQ[s[i]] @ nonLinVars,
-      Infinity
-    ];
-
-    If[
-      linVars === {},
-      Return @ Missing[],
-      var =
-      MinimalBy[ linVars, Last, 1 ][[1,1]];
-      Collect[ pol, var ] /. a_. * var + b_ : 0 :> var -> <| "Denominator" -> a, "Numerator" -> -b |>
-    ]
-  ];
 
 
 *)
