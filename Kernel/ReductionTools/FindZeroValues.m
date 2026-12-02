@@ -239,9 +239,15 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
           Map[
             AddExtraInfo,
             Switch[ OptionValue["FindZerosBy"],
-              "Logic", AddOptions[opts][BooleanZeroValues] @* (MapAt[BooleanMinimize,#,{1}]&),
-              "Reduce", ZeroValuesFromReduce,
-              "CCode",  CCodeZeroValues
+              "Logic", 
+                AddOptions[opts][BooleanZeroValues][ 
+                  BooleanMinimize @ #1, 
+                  #2 
+                ]& ,
+              "Reduce", 
+                ZeroValuesFromReduce,
+              "CCode",  
+                CCodeZeroValues
             ] @@
             { proposition, remainingVars }
           ];
