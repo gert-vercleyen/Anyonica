@@ -507,7 +507,7 @@ BooleanZeroValues[ prop_, remainingVars_, opts:OptionsPattern[] ] :=
         If[
           !MatchQ[ instances, { { __?BooleanQ }.. } ]
           ,
-          {} 
+          Return @ {} 
         ];
 
         Thread[ remainingVars -> # ]& /@
