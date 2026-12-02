@@ -397,12 +397,14 @@ Options[CheckPivotalEquations] =
 
 CheckPivotalEquations[ ring_, fSymbols_, pSymbols_, opts:OptionsPattern[] ] := 
   Module[{ r, p, d, sF, rhs, check, a, b, c },
-    If[ First @ Values @ pSymbols =!= 1, Return @ False ];
-
     r = Rank @ ring;
     d = CC[ring];
     p = \[ScriptP];
+
+    If[ check[p[1]/.pSymbols] =!= 1, Return @ { False, p[1] == 1 } ];
+
     check = OptionValue["PreEqualCheck"];
+
     sF =
       SparseArray[
         MapAt[ List @@ #&, fSymbols, {All,1} ],
