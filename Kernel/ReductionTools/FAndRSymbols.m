@@ -255,7 +255,7 @@ InverseFSymbols::notmultfree =
 
 (*They are of the form symbol[...] -> val.*)
 (* Calculate the inverse F-symbols *)
-InverseFSymbols[ ring_FusionRing, s_, FSymbols_ ] :=
+InverseFSymbols[ ring_FusionRing, s_, fs_ ] :=
 Which[
   !SymbolQ[s]
   ,
@@ -264,7 +264,7 @@ Which[
   ,
   !PPSQ[FSymbols]
   ,
-  Message[ InverseFSymbols::wrongsolutionformat, FSymbols ];
+  Message[ InverseFSymbols::wrongsolutionformat, fs ];
   Abort[]
   ,
   Mult[ring] != 1
