@@ -1115,7 +1115,7 @@ PackageExport["PowerDot"]
 PowerDot::usage = 
   "Powerdot[ l, m ] equals Inner[ Power, l, Transpose @ m, Times ]"
 
-PowerDot[ a_, b_ ] :=
+PowerDot[ a_, b_?MatrixQ ] :=
   If[ 
     MatchQ[ a, { 1 .. } ],
     ConstantArray[1,Length[b]],
