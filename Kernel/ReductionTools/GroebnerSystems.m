@@ -256,7 +256,7 @@ RestrictFamily[ rules_, condition_, s_ ] :=
         MapAt[ 
           ConditionalExpression[ # /. substitution, residual ]&,
           rules,
-          {all,2}
+          {All,2}
         ]
       ];
       rulesFor /@ branches
