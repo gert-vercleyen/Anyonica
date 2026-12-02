@@ -66,70 +66,70 @@ IncrementalGroebnerBasis::usage =
 "IncrementalGroebnerBasis[pols,vars] calculates Groebner basis by incrementally taking subsets of pols.";
 
 Options[IncrementalGroebnerBasis] :=
-Join[
-  {
-    "SimplifyIntermediateResultsBy" -> RootReduce,
-    "ReduceRoots" -> False,
-    "ReducePowerSums" -> False,
-    "Cutoff" -> .2,
-    "Parallel" -> False,
-    "GroebnerWeightFunction" -> PolynomialDegree
-  },
-  Options[GroebnerBasis]
-];
+  Join[
+    {
+      "SimplifyIntermediateResultsBy" -> RootReduce,
+      "ReduceRoots" -> False,
+      "ReducePowerSums" -> False,
+      "Cutoff" -> .2,
+      "Parallel" -> False,
+      "GroebnerWeightFunction" -> PolynomialDegree
+    },
+    Options[GroebnerBasis]
+  ];
 
 IncrementalGroebnerBasis[ pols_, vars_, opts : OptionsPattern[] ] :=
 Module[
   { cutoff, weight, ReduceSystem, Slice, RecursiveGroebner, parallelQ, Groebner,simplify },
-  cutoff  = OptionValue["Cutoff"];
-  weight = OptionValue["GroebnerWeightFunction"];
+  cutoff    = OptionValue["Cutoff"];
+  weight    = OptionValue["GroebnerWeightFunction"];
   parallelQ = OptionValue["Parallel"];
 
   simplify =
-  Composition[
-    OptionValue["SimplifyIntermediateResultsBy"],
-    If[
-      OptionValue["ReduceRoots"] && MemberQ[ pols, _Root, Infinity ],
-      SafeRootReduce,
-      Identity
-    ],
-    If[
-      OptionValue["ReducePowerSums"],
-      PowerSumReduce,
-      Identity
-    ]
-  ];
+    Composition[
+      OptionValue["SimplifyIntermediateResultsBy"],
+      If[
+        OptionValue["ReduceRoots"] && MemberQ[ pols, _Root, Infinity ],
+        SafeRootReduce,
+        Identity
+      ],
+      If[
+        OptionValue["ReducePowerSums"],
+        PowerSumReduce,
+        Identity
+      ]
+    ];
 
   Slice[ sys_, gb_ ] :=
-  Join[
-    gb,
-    sys[[ ;; Ceiling[ Length[sys] * cutoff ] ]]
-  ];
+    Join[
+      gb,
+      sys[[ ;; Ceiling[ Length[sys] * cutoff ] ]]
+    ];
 
   Groebner =
-  If[
-    parallelQ,
-    ParallelGroebnerBasis,
-    GroebnerBasis
-  ];
+    If[
+      parallelQ,
+      ParallelGroebnerBasis,
+      GroebnerBasis
+    ];
 
   ReduceSystem[ sys_, gb_ ] :=
     SortBy[ #, Function[ pol, weight[ pol, vars ] ] ] & @
     DeleteDuplicates @
     DeleteCases[0] @
     Map[
-      simplify[ PolynomialReduce[ #, gb, vars ][[2]] ]&,
+      simplify[ AddOptions[ops][PolynomialReduce][ #, gb, vars ][[2]] ]&,
       sys
     ];
 
   RecursiveGroebner[ sys_, gb_ ] :=
-  If[
-    sys === {},
-    gb,
-    With[{ newGB = simplify /@ AddOptions[ opts ][ Groebner ][ Slice[ sys, gb ], vars ] },
-      RecursiveGroebner[ ReduceSystem[ sys, newGB ], newGB ]
-    ]
-  ];
+    If[
+      sys === {},
+      gb,
+      With[{ newGB = simplify /@ AddOptions[ opts ][ Groebner ][ Slice[ sys, gb ], vars ] },
+        RecursiveGroebner[ ReduceSystem[ sys, newGB ], newGB ]
+      ]
+    ];
 
   RecursiveGroebner[ simplify /@ pols, { } ]
 ];
@@ -137,10 +137,9 @@ Module[
 PackageExport["IGB"]
 
 IGB::usage =
-"Shorthand for IncrementalGroebnerBasis.";
+  "Shorthand for IncrementalGroebnerBasis.";
 
-IGB =
-  IncrementalGroebnerBasis;
+IGB = IncrementalGroebnerBasis;
 
 
 PackageScope["SolveGroebnerSystem"]
