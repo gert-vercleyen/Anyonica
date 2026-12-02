@@ -38,7 +38,8 @@ Options[TensorProduct] =
 Protect[TensorProduct];
 
 FusionCategory /: TensorProduct[ cat1: FusionCategory[_], cat2: FusionCategory[_], opts:OptionsPattern[] ] :=
-  Module[ { a, sF1, sF2, sR1, sR2, r1, r2, fSymbols, rSymbols, pivStruct, simplify, twists, modQ, sMat },
+  Module[ { a, sF1, sF2, sR1, sR2, r1, r2, fSymbols, rSymbols, pivStruct, simplify, twists, modQ, sMat,
+    zerotoa, atozero },
     simplify =
       OptionValue["SimplifyBy"];
 
