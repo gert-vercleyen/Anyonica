@@ -175,10 +175,43 @@ RibbonQ[ cat_FusionCategory ] :=
 PackageExport["SMatrix"]
 
 SMatrix::usage =
-  "SMatrix[cat] returns the S-matrix of the fusion category cat.";
+  "SMatrix[cat] returns the S-matrix of the fusion category cat if it is a ribbon category and $Failed otherwise.";
 
-SMatrix[ FusionCategory[data_] ] :=
-  data["SMatrix"];
+Options[SMatrix] = { "ForceCompute" -> False };
+
+SMatrix[ cat:FusionCategory[data_], ops:OptionsPattern[] ] :=
+	Module[ { sm = data["SMatrix"], fs, rs, invfs, ring, G, d, qds, r, sumInd },
+		Which[ 
+			!MissingQ[sm] && !OptionValue["ForceCompute"],    
+				Return @ sm,
+			!TrueQ[RibbonQ[cat]],  
+				$Failed,
+			True,
+			ring   = FusionRing @ cat;
+			r      = Rank @ ring;
+			fs     = FSymbols @ cat;
+			rs     = RSymbols @ cat;
+			invfs  = InverseFSymbols[ ring, G, fs ];
+			d      = CC[ring];
+			qds    = QuantumDimensions @ cat;
+
+			Table[ 
+				sumInd = 
+					Cases[ 
+						Range @ r, c_ /; 
+						MT[ring][[ a, d[b], c ]] != 0  
+				];
+				\[ScriptD][a] * \[ScriptD][b] *
+				Sum[ 
+					G[a,d[b],b,a,1,c] *
+					R[d[b],a,c] * R[a,d[b],c] *
+					F[a,d[b],b,a,c,1], 
+					{ c, sumInd }
+				]/.Dispatch[Join[fs,rs,qds,invfs]],
+				{ a, r }, { b, r }
+			]
+		]
+	];
 
 PackageExport["ModularQ"]
 
