@@ -375,7 +375,7 @@ TermCountEqnsPos[ eqns_, par_ ] :=
   With[
     { p = If[ par === "Default", 3, par  ] },
     Select[
-      Range @ Length @ eqns
+      Range @ Length @ eqns,
       nTerms[eqns[[#]]] <= p &
     ]
   ];
