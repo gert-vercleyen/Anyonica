@@ -1117,15 +1117,21 @@ PackageExport["PowerDot"]
 PowerDot::usage = 
   "Powerdot[ l, m ] equals Inner[ Power, l, Transpose @ m, Times ]"
 
-PowerDot[ a_, b_?MatrixQ ] :=
-  If[ 
+(* A vector of exponents gives one monomial *)
+PowerDot[ a_, b_List?VectorQ ] :=
+  Times @@ Power[ a, b ];
+
+(* A matrix of exponents, given as a list of rows, gives one monomial per row *)
+PowerDot[ a_, b_List?MatrixQ ] :=
+  If[
     MatchQ[ a, { 1 .. } ],
-    ConstantArray[1,Length[b]],
+    ConstantArray[ 1, Length[b] ],
     Inner[ Power, a, Transpose @ b, Times ]
   ];
 
-PowerDot[ l_, m_SparseArray ] :=
-  Module[{groupedRules, nrows},
+(* A sparse matrix of exponents: only the stored entries of a row are used *)
+PowerDot[ l_, m_SparseArray?MatrixQ ] :=
+  Module[{ rowRules, nrows },
     nrows = First @ Dimensions @ m;
     Which[
       MatchQ[ l, {1 ..}]
