@@ -202,7 +202,7 @@ RestrictFamily[ rules_, condition_, s_ ] :=
     If[ reduced === False, Return @ {} ];
 
     If[ 
-      !FreeQ[reduced,_Reduce] || reduced == $Failed, 
+      !FreeQ[reduced,_Reduce] || reduced === $Failed, 
       reduced = domain 
     ];
 
