@@ -83,49 +83,31 @@ FusionRing[ r_ ][ k_ ] :=
 Options[ InitializeFusionRing ] =
   Options[ FusionRing ];
 
-(* TODO: CheckArgs doesn't know what multTab and others are...*)
-CheckArgs[ops:OptionsPattern[]] := 
-  Which[
-    multTab === Missing
-    ,
-    Message[ FusionRing::nomulttable ]; Abort[]
-    ,
-    !ProperStructureConstantsQ[ multTab ]
-    ,
-    Message[ FusionRing::badcoeff ]; Abort[]
-    ,
-    !ProperDimensionsQ[ multTab ]
-    ,
-    Message[ FusionRing::wrongdim, Dimensions[ multTab ] ]; Abort[]
-    ,
-    !HasUnitQ[ multTab ]
-    ,
-    Message[ FusionRing::nounit ]; Abort[]
-    ,
-    !UniqueInverseQ[ multTab ]
-    ,
-    Message[ FusionRing::multipleinverse ]; Abort[]
-    ,
-    !AllInversesQ[ multTab ]
-    ,
-    Message[ FusionRing::noinverse ]; Abort[]
-    ,
-    !AssociativeQ[ multTab ]
-    ,
-    Message[ FusionRing::notassociative ]; Abort[]
-    ,
-    elNames =!= None && Length[ elNames ] != Length[ multTab ]
-    ,
-    Message[ FusionRing::elnameslength, Length[ elNames ], Length[ multTab ] ]; Abort[]
-    ,
-    !( SameQ @@ Head /@ elNames)
-    ,
-    Message[ FusionRing::elnamesdifferentheads, elNames ]; Abort[]
-    ,
-    !(MemberQ[{String,Integer,Symbol}, Head @* First @ elNames])
-    ,
-    Message[ FusionRing::elnameswrongheads, elNames]; Abort[]
-  ]
+CheckArgs[ ops:OptionsPattern[] ] :=
+  With[{
+    multTab = OptionValue["MultiplicationTable"],
+    elNames = OptionValue["ElementNames"]
+    },
+    Which[
+      MissingQ @ multTab
+      ,
+      Message[ FusionRing::nomulttable ]; Abort[]
+      ,
+      (* the seven tests on multTab, as they are now *)
+      !MissingQ[ elNames ] && Length[ elNames ] != Length[ multTab ]
+      ,
+      Message[ FusionRing::elnameslength, Length[ elNames ], Length[ multTab ] ]; Abort[]
+      ,
+      !MissingQ[ elNames ] && !( SameQ @@ Head /@ elNames )
+      ,
+      Message[ FusionRing::elnamesdifferentheads, elNames ]; Abort[]
+      ,
+      !MissingQ[ elNames ] && !MemberQ[ { String, Integer, Symbol }, Head @ First @ elNames ]
+      ,
+      Message[ FusionRing::elnameswrongheads, elNames ]; Abort[]
+    ]
+  ];
+                
 
 InitializeFusionRing[ ops:OptionsPattern[] ] :=
   (
@@ -161,21 +143,52 @@ InitializeFusionRing[ ops:OptionsPattern[] ] :=
             ] 
           ]
       },
-      Association[
-        "Barcode" -> OptionValue["Barcode"],
-        "DirectProductDecompositions" -> OptionValue["DirectProductDecompositions"],
-        "Dual" -> Association[ # -> dualvec[[#]]& /@ Range[Length[multTab]] ],
-        "ElementNames" -> elNames,
-        "ElementsName" -> elsName,
-        "FormalParameters" -> OptionValue["FormalParameters"],
-        "MultiplicationTable" -> multTab,
-        "Names" -> names,
-        "SubFusionRings" -> OptionValue["SubFusionRings"],
-        "QuantumDimensions" -> OptionValue["QuantumDimensions"],
-        "SMatrices" -> OptionValue["SMatrices"],
-        "TwistFactors" -> OptionValue["TwistFactors"],
-        "ModularData" -> OptionValue["ModularData"],
-        "Characters" -> OptionValue["Characters"]
+      Which[
+        multTab === Missing
+        ,
+        Message[ FusionRing::nomulttable ]; Abort[]
+        ,
+        !ProperStructureConstantsQ[ multTab ]
+        ,
+        Message[ FusionRing::badcoeff ]; Abort[]
+        ,
+        !ProperDimensionsQ[ multTab ]
+        ,
+        Message[ FusionRing::wrongdim, Dimensions[ multTab ] ]; Abort[]
+        ,
+        !HasUnitQ[ multTab ]
+        ,
+        Message[ FusionRing::nounit ]; Abort[]
+        ,
+        !UniqueInverseQ[ multTab ]
+        ,
+        Message[ FusionRing::multipleinverse ]; Abort[]
+        ,
+        !AllInversesQ[ multTab ]
+        ,
+        Message[ FusionRing::noinverse ]; Abort[]
+        ,
+        !AssociativeQ[ multTab ]
+        ,
+        Message[ FusionRing::notassociative ]; Abort[]
+        ,
+        True,
+        Association[
+          "Barcode" -> OptionValue["Barcode"],
+          "DirectProductDecompositions" -> OptionValue["DirectProductDecompositions"],
+          "Dual" -> Association[ # -> dualvec[[#]]& /@ Range[Length[multTab]] ],
+          "ElementNames" -> elNames,
+          "ElementsName" -> elsName,
+          "FormalParameters" -> OptionValue["FormalParameters"],
+          "MultiplicationTable" -> multTab,
+          "Names" -> names,
+          "SubFusionRings" -> OptionValue["SubFusionRings"],
+          "QuantumDimensions" -> OptionValue["QuantumDimensions"],
+          "SMatrices" -> OptionValue["SMatrices"],
+          "TwistFactors" -> OptionValue["TwistFactors"],
+          "ModularData" -> OptionValue["ModularData"],
+          "Characters" -> OptionValue["Characters"]
+        ]
       ]
     ]
   );
