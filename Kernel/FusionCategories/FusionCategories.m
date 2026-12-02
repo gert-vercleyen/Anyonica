@@ -65,7 +65,10 @@ Options[ InitializeFusionCategory ] :=
 
 InitializeFusionCategory[ ops:OptionsPattern[] ] :=
   Module[
-    { ring, fSymbols, rSymbols, preEqualCheck, skipCheck, pivStruct, twists, sMat, modular },
+    { ring, fSymbols, rSymbols, preEqualCheck, skipCheck, 
+      pivStruct, twists, sMat, modular,
+      knownRing
+    },
     ring          = OptionValue[ "FusionRing" ];
     fSymbols      = OptionValue[ "FSymbols" ];
     rSymbols      = OptionValue[ "RSymbols" ];
@@ -88,9 +91,9 @@ InitializeFusionCategory[ ops:OptionsPattern[] ] :=
 
       If[ MissingQ @ knownRing, Message[FusionCategory::unknownring]; Abort[] ];
 
-      perm = WhichPermutation[ ring, knownring ];
+      perm = WhichPermutation[ knownRing, ring ];
 
-      ring = Hold[ PermutedRing[ equivRing, FRBC[#] ]&][ FC @ knownRing ]
+      ring = Hold[ PermutedRing[ FRBC[#], perm ]&][ FC @ knownRing ]
     ];
 
     Association[
