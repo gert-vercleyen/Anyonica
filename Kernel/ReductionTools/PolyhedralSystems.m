@@ -1378,48 +1378,48 @@ HGS::usage =
 HGS =
 HexagonGroebnerSystems;
 
-Options[QuickSolve] = { "SimplifyBy" -> Identity };
+Options[QuickSolve] = { "SimplifyBy" -> RootReduce };
 
 QuickSolve[ system_, var_, opts:OptionsPattern[] ] :=
-With[{pols = system["Polynomials"] },
-  If[ CountVariables[ pols, var ] =!= 1, Return[system] ];
+  With[{pols = system["Polynomials"], simplify = OptionValue @ "SimplifyBy" },
+    If[ CountVariables[ pols, var ] =!= 1, Return @ system ];
 
-  With[
-    {
-      simplestPol =
-      First @
-      Flatten @
-      MinimalBy[ pols, Exponent[ #, First @ GetVariables[ pols, var ] ]&, 1 ],
-      assumptions =
-      system["Assumptions"]
-    },
-    {
-      soln =
-      Cases[
-        OptionValue["SimplifyBy"]@
-        ToNumericRootIsolation @
-        SolveUsingReduce[
-          simplestPol == 0,
-          { var }
-        ],
-        sol_ /;
-        And[
-          TrueQ[ assumptions /. sol ],
-          MatchQ[ SafeRootReduce[ pols/.sol ], {0...} ]
-        ]
-      ]
-    },
-    Table[
-      Association @ {
-        "Polynomials" -> {},
-        "Assumptions" -> True,
-        "Rules" -> system["Rules"] /. s
+    With[
+      {
+        simplestPol =
+          First @
+          Flatten @
+          MinimalBy[ pols, Exponent[ #, First @ GetVariables[ pols, var ] ]&, 1 ],
+        assumptions =
+          system["Assumptions"]
       },
-      { s, soln }
+      {
+        soln =
+          Cases[
+            simplify @
+            ToNumericRootIsolation @
+            SolveUsingReduce[
+              simplestPol == 0,
+              { var }
+            ],
+            sol_ /;
+            And[
+              TrueQ[ Reduce @ simplify[ assumptions /. sol ] ],
+              MatchQ[ SafeRootReduce[ pols/.sol ], {0...} ]
+            ]
+          ]
+      },
+      Table[
+        Association @ {
+          "Polynomials" -> {},
+          "Assumptions" -> True,
+          "Rules" -> system["Rules"] /. Dispatch[s]
+        },
+        { s, soln }
+      ]
     ]
-  ]
 
-];
+  ];
 
 (*
 +---------------------------------------------------------------------------+
