@@ -280,7 +280,7 @@ Which[
     Thread[
       Rule[
         inverseLabels,
-        Flatten[ Transpose @* Inverse /@ (rF /. Dispatch[FSymbols])
+        Flatten[ Transpose @* Inverse /@ (rF /. Dispatch[fs])
         ]
       ]
     ]
