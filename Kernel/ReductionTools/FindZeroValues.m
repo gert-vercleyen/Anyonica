@@ -68,7 +68,7 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
     },
     regMats  = OptionValue["InvertibleMatrices"];
     eRules   = OptionValue["Equivalences"];
-    bincheck = OptionValue @ "BinomialConsistencyCheck";
+    bincheck = OptionValue["BinomialConsistencyCheck"];
 
     procID = ToString @ Unique[];
 
