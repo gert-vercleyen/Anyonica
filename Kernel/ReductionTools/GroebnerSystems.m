@@ -178,13 +178,14 @@ PackageScope["RestrictFamily"]
 
 RestrictFamily[ rules_, condition_, s_ ] :=
   Module[{ params, domain, reduced, branches, rulesFor },
-    params = GetVariables[ Values @ rules, s ];
-    
-    domain = condition /. rules;
 
     If[ domain === False, Return @ {} ];
 
     If[ domain === True, Return @ {rules} ];
+
+    params = GetVariables[ Values @ rules, s ];
+    
+    domain = condition /. rules;
 
     reduced = 
       If[ 
