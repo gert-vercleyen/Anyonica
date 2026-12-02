@@ -1281,7 +1281,7 @@ EchoIn[ n_Integer, label_, function_][ code_ ] :=
    );
 
 EchoIn[ n_Integer, label_ ][code_] := 
-  EchoIn[ n, label, Identity, code ];
+  EchoIn[ n, label, Identity][ code ];
 
 PackageExport["EchoPerformance"]
 
