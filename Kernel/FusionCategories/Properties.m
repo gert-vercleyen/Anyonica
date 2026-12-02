@@ -248,68 +248,70 @@ EquivalentFusionCategoriesQ::braidedvsnonbraided =
 	"Option \"IncludeOnly\" contains R-symbols but exactly one of the two categories "<>
 	"doesn't have R-symbols. Assuming they are inequivalent as (pivotal) braided fusion categories.";
 
-
-EquivalentFusionCategoriesQ::pivvsnonpiv = 
+EquivalentFusionCategoriesQ::pivotalvsnonpivotal = 
 	"Option \"IncludeOnly\" contains P-symbols but exactly one of the two categories "<>
 	"doesn't have P-symbols. Assuming they are inequivalent as pivotal (braided) fusion categories.\n"<>
 	"Note that having no pivotal structure most likely means it isn't added yet";
 
 EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPattern[] ] :=
-Catch[
-	Module[{ qDims1, qDims2, eqQDims, check, r1, r2, p, pc2 },
-		If[
-			OptionValue["UseFormalCode"],
-			CheckFormalCode[c1,c2];
-		];
+  Catch[
+    Module[{ check, ring, io, data, sol1, sol2, zerosOf, zeros, gi, vals2 },
+      If[ OptionValue["UseFormalCode"], CheckFormalCode[ c1, c2 ] ];
 
-		io    = OptionValue["IncludeOnly"];
-		check = OptionValue["PreEqualCheck"];
+      io    = OptionValue["IncludeOnly"];
+      check = OptionValue["PreEqualCheck"];
 
-		If[ (*Checking braided equivalence and one of the two is non-braided while the other is*)
-			(MemberQ["RSymbols"] @ io) && Xor[ BraidedQ[c1], BraidedQ[c2] ], 
-			Throw @ False
-		];
+      CheckFusionRing[ c1, c2 ];
 
-		r1 = FusionRing @ c1;
-		r2 = FusionRing @ c2; 
+      If[ 
+				BraidedQ[c1] =!= BraidedQ[c2], 
+				Message[EquivalentFusionCategoriesQ::braidedvsnonbraided];
+				Throw @ False 
+			];
 
-		p = WhichPermutation[ r2, r1 ];
+      If[ 
+				PivotalQ[c1] =!= PivotalQ[c2], 
+				Message[EquivalentFusionCategoriesQ::pivotalvsnonpivotal];
+				Throw @ False 
+			];
 
-		If[ p === None, Throw @ False ];
+      ring  = FusionRing @ c2;
 
-		(* make sure categories use ring with same ordering of elements *)
-		pc2 = If[ 
-			p === Range @ Rank @ r1,
-			c2,
-			PermutedFusionCategory[ c2, p ]
-		];
 
-		If[ (* Pivotal equivalence is requested and one of the two has a pivotal structure but the other doesn't *) 
-			(MemberQ["PSymbols"] @ io) && Xor[ PivotalQ[c1], PivotalQ[pc2] ]
-			, 
-			Throw @ False
-			, (* Quick pivotal check*)
-			qDims1 = QuantumDimensions[c1]; qDims2 = QuantumDimensions[c2];
+			data[c_] := 
+				Comap[ 
+					{ 
+						If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
+						If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ], 
+						If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ] 
+					}
+				] @ c;  
 
-			If[ check[qDims1==qDims2], Throw @ False ];
-		];
+      data[ c_ ]      := Join[ FSymbols @ c, If[ BraidedQ[c], RSymbols @ c, { } ] ];
+      zerosOf[ sol_ ] := Sort @ Keys @ Select[ sol, Last[#] === 0 & ];
 
-		inv = AddOptions[ops][CompleteInvariant][c1];
+      (* Give the objects of c1 the labels of c2 *)
+      sol1  = PermuteSymbols[ data @ c1, WhichPermutation[ ring, FusionRing @ c1 ] ];
+      sol2  = data @ c2;
+      zeros = zerosOf @ sol2;
+      gi    = GaugeInvariants[ ring, "Zeros" -> zeros, "IncludeOnly" -> io ];
+      vals2 = check[ gi /. Dispatch[sol2] ];
 
-		getSymbols = 
-			Comap[ 
-				{ 
-					If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
-					If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ], 
-					If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ] 
-				}
-			];  
+      Do[
+        With[{ s = PermuteSymbols[ sol1, a ] },
+          If[
+            zerosOf[s] === zeros && 
+						TrueQ[ check[ gi /. Dispatch[s] ] == vals2 ],
+            Throw @ True
+          ]
+        ],
+        { a, FRA @ ring }
+      ];
 
-		inv1 = inv/.Dispatch[ getSymbols @ c1 ]; inv2 = inv/.Dispatch[ getSymbols @ c2 ];
+      False
+    ]
+  ];
 
-		intersectingQ[ inv1, inv2, check ]
-	]
-];
 
 GaugeInvariants::nonbraidedcat = 
   "Gauge invariants for braided category requested but category is not braided.\n"<>
