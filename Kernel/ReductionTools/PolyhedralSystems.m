@@ -154,7 +154,7 @@ DimF[regMats_] :=
 (*       │                                            │       *)
 (*       │                                            │       *)
 
-
+(*
 Options[PentagonEquationsWithMultiplicity] =
 { "Knowns" -> {} };
 
@@ -263,6 +263,7 @@ Module[
   delta[{\[Alpha], \[Gamma]}, {d, e}, {f, b}]
  }
 
+*)
 
 *)
 
