@@ -420,12 +420,9 @@ UpdateEquivalences[x_][ { eqns_, equivs_ }] :=
   ];
 
 SetAttributes[NormalForm,Listable];
-NormalForm[True] = 
-  True;
-NormalForm[False] = 
-  False;
-NormalForm[ eqn_ ] :=
-  eqn[[2]] / eqn[[1]] == 1;
+NormalForm[True]    = True;
+NormalForm[False]   = False;
+NormalForm[ eqn_ ] := eqn[[2]] / eqn[[1]] == 1;
 
 
 (*
@@ -437,17 +434,17 @@ NormalForm[ eqn_ ] :=
 PackageExport["ReduceByBinomials"]
 
 ReduceByBinomials::usage =
-"ReduceByBinomials[sumEqns,binomialEqns,vars,s] recursively reduces sumEqns using solutions to binomialEqns"<>
-" and expresses vars in terms of new variables, labeled by s, that appear in the reduced sumEqns.";
+  "ReduceByBinomials[sumEqns,binomialEqns,vars,s] recursively reduces sumEqns using solutions to binomialEqns"<>
+  " and expresses vars in terms of new variables, labeled by s, that appear in the reduced sumEqns.";
 
 ReduceByBinomials::notlistofequations =
-"`1` is not a list of equations.";
+  "`1` is not a list of equations.";
 
 ReduceByBinomials::notbinomialsystem =
-"`1` is not a list of binomial equations.";
+  "`1` is not a list of binomial equations.";
 
 ReduceByBinomials::notlistofvars =
-"`1` is not a list of variables.";
+  "`1` is not a list of variables.";
 
 Options[ ReduceByBinomials ] :=
   Join[
@@ -676,10 +673,10 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
 
 
 Options[UpdateConstraints] =
-{
-  "SimplifyIntermediateResultsBy" -> RootReduce,
-  "PreEqualCheck" -> RootReduce 
-};
+  {
+    "SimplifyIntermediateResultsBy" -> RootReduce,
+    "PreEqualCheck" -> RootReduce 
+  };
 
 PackageScope["UpdateConstraints"]
 
@@ -708,48 +705,48 @@ Module[ { newPolConstr, newInvMats, simplify, preEqCheck },
 PackageScope["UpdateInvertibleMatrices"]
 
 UpdateInvertibleMatrices[ {}, _ ] :=
-{};
+  {};
 
 UpdateInvertibleMatrices[ mats_List, soln_ ] :=
-( mats /. Dispatch[soln] ) //
-DeleteCases[ mat_/; TrueQ[Det[mat] != 0] ];
+  ( mats /. Dispatch[soln] ) //
+  DeleteCases[ mat_/; TrueQ[Det[mat] != 0] ];
 
 Options[ SimplestLinearRule ] =
-{ "LinearReductionWeight" -> RationalWeight };
+  { "LinearReductionWeight" -> RationalWeight };
 
 SimplestLinearRule[ pols_, s_, opts:OptionsPattern[] ] :=
-With[
-  {
-    cases =
-    Cases[
-      FindLinearRule[ #, s ]& /@ pols,
-      r_/; Head[ r ] =!= Missing
-    ],
-    weightfn =
-    OptionValue["LinearReductionWeight"]
-  },
+  With[
+    {
+      cases =
+      Cases[
+        FindLinearRule[ #, s ]& /@ pols,
+        r_/; Head[ r ] =!= Missing
+      ],
+      weightfn =
+      OptionValue["LinearReductionWeight"]
+    },
 
-  If[
-    cases === {},
-    Return @ Missing[]
+    If[
+      cases === {},
+      Return @ Missing[]
+    ];
+
+    MinimalBy[
+      cases,
+      weightfn[ (#[[2]])["Numerator"], (#[[2]])["Denominator"] ]&,
+      1
+    ][[1]]
   ];
 
-  MinimalBy[
-    cases,
-    weightfn[ (#[[2]])["Numerator"], (#[[2]])["Denominator"] ]&,
-    1
-  ][[1]]
-];
-
 RationalWeight[ num_, denom_ ] :=
-Which[
-  MonomialQ[ num ] && MonomialQ[ denom ],
-  { 0, LeafCount @ Cancel[num/denom] },
-  MonomialQ[ denom ],
-  { 1, LeafCount @ Cancel[num/denom] },
-  True,
-  { 2, LeafCount @ denom }
-];
+  Which[
+    MonomialQ[ num ] && MonomialQ[ denom ],
+    { 0, LeafCount @ Cancel[num/denom] },
+    MonomialQ[ denom ],
+    { 1, LeafCount @ Cancel[num/denom] },
+    True,
+    { 2, LeafCount @ denom }
+  ];
 
 
 (*
@@ -1244,18 +1241,18 @@ ReduceSystemByLinearity[ system_Association, s_, opts:OptionsPattern[] ] :=
 PackageExport["ReduceByLinearity"]
 
 ReduceByLinearity::usage =
-"ReduceByLinearity[polList,s] reduces polList by using polynomials in polList that are linear in one of the "<>
-"variables labeled by s. It assumes none of the variables s[1], ..., s[n] are zero but uses no other assumptions";
+  "ReduceByLinearity[polList,s] reduces polList by using polynomials in polList that are linear in one of the "<>
+  "variables labeled by s. It assumes none of the variables s[1], ..., s[n] are zero but uses no other assumptions";
 
 Options[ReduceByLinearity] :=
-Join[
-  {
-    "SimplifyIntermediateResultsBy" -> RootReduce,
-    "ReduceByLinearityMaxMemoryFactor" -> .9,
-    "PreEqualCheck" -> RootReduce
-  },
-  Options[SimplestLinearRule]
-];
+  Join[
+    {
+      "SimplifyIntermediateResultsBy" -> RootReduce,
+      "ReduceByLinearityMaxMemoryFactor" -> .9,
+      "PreEqualCheck" -> RootReduce
+    },
+    Options[SimplestLinearRule]
+  ];
 
 (*ReduceByLinearity[ { } , _, ___ ] :=
   <| "Polynomials" -> {}, "Assumptions" -> True, "Rules" -> { } |>;*)
@@ -1484,36 +1481,35 @@ ReduceByLinearity[ polList_List, s_, opts:OptionsPattern[] ] :=
 PackageExport["RBL"]
 
 RBL::usage =
-"Shorthand for ReduceByLinearity.";
+  "Shorthand for ReduceByLinearity.";
 
-RBL =
-ReduceByLinearity;
+RBL = ReduceByLinearity;
 
 
 FindLinearRule[ pol_, s_ ] :=
-Module[{ nonLinVars, linVars, var },
-  nonLinVars =
-  Cases[ { pol }, Power[ s[i__], _ ] :> s[i], { 1, 5 } ] // DeleteDuplicates;
+  Module[{ nonLinVars, linVars, var },
+    nonLinVars =
+    Cases[ { pol }, Power[ s[i__], _ ] :> s[i], { 1, 5 } ] // DeleteDuplicates;
 
-  linVars =
-  Tally @
-  Cases[
-    pol,
-    s[i__] /; FreeQ[s[i]] @ nonLinVars,
-    Infinity
+    linVars =
+    Tally @
+    Cases[
+      pol,
+      s[i__] /; FreeQ[s[i]] @ nonLinVars,
+      Infinity
+    ];
+
+    If[
+      linVars === {},
+      Return @ Missing[],
+      var =
+      MinimalBy[ linVars, Last, 1 ][[1,1]];
+      Collect[ pol, var ] /. a_. * var + b_ : 0 :> var -> <| "Denominator" -> a, "Numerator" -> -b |>
+    ]
   ];
 
-  If[
-    linVars === {},
-    Return @ Missing[],
-    var =
-    MinimalBy[ linVars, Last, 1 ][[1,1]];
-    Collect[ pol, var ] /. a_. * var + b_ : 0 :> var -> <| "Denominator" -> a, "Numerator" -> -b |>
-  ]
-];
 
-
-
+*)
 (*
 +---------------------------------------------------------------------------+
 |                        REDUCING VIA TRIVIALITIES                          |
