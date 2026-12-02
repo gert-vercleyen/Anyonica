@@ -147,7 +147,7 @@ PackageScope["SolveGroebnerSystem"]
 (* Construct solutions to the systems returned by the various GroebnerSystems functions *)
 SolveGroebnerSystem[ system_Association, s_ ] :=
   Module[{
-    groebnerBasis = system["GroebnerBasis"],
+    basis = system["GroebnerBasis"],
     assumptions   = Replace[ system["Assumptions"], None -> True ],
     rules         = system["Rules"],
     solutions
