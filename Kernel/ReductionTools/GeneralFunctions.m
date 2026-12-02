@@ -890,28 +890,30 @@ ToNumericRootIsolation::usage =
 *)
 
 ToNumericRootIsolation[ expr_ ] :=
-  Module[{rts,maps},
-    rts = Cases[ {expr}, Root[__,1], Infinity ];
-    maps = Thread[ rts -> findCounterPart /@ rts ];
-    ReplaceAll[ expr, maps ];
+  With[{ rts = DeleteDuplicates @ Cases[ { expr }, HoldPattern[ Root[ _, _, 1 ] ], Infinity ] },
+    If[
+      rts === { },
+      expr,
+      ReplaceAll[ expr, Dispatch @ Thread[ rts -> findCounterPart /@ rts ] ]
+    ]
   ];
 
-findCounterPart::nosymbrootfound = 
-  "No numerically isolated root found that approximates `1`. Different values for $MaxExtraPrecision might change this result.";
+findCounterPart[ r : HoldPattern[ Root[ a_, n_, 1 ] ] ] :=
+  Module[{ x, candidates, acc = 64 },
+    candidates = Range @ Exponent[ a[x], x ];
 
-findCounterPart[ r:Root[a_,n_,1] ] := 
-  Catch[
-    Do[
-      If[ 
-        InfN[ Root[a,i,0] == Root[a,i,1] , $MaxExtraPrecision ],
-        Throw @ Root[a,i,0]
-       ]
-      ,
-      { i, 1, n },
-      Message[findCounterPart::nosymbrootfound,r];
-      r
+    While[
+      Length[ candidates ] > 1 && acc <= 4096,
+      candidates = Select[ candidates, TrueQ[ InfN[ Root[ a, # ] - r, acc ] == 0 ]& ];
+      acc = 4 acc
+    ];
+
+    If[
+      Length[ candidates ] === 1,
+      Root[ a, First @ candidates ],
+      Message[ findCounterPart::nosymbrootfound, r ]; r
     ]
-  ]
+  ];
 
 PackageExport["SafeRootReduce"]
 
