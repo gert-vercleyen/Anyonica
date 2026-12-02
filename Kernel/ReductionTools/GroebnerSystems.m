@@ -169,23 +169,9 @@ SolveGroebnerSystem[ system_Association, s_ ] :=
           rules /. Dispatch[#],
           assumptions /. Dispatch[#],
           s
-        ] /@ solutions
-      )
-      (*
-      With[{
-        solutions =
-          ToNumericRootIsolation @ (* Fix Root expressions with 1 as last arg *)
-          Cases[
-            SolveUsingReduce[
-              Thread[ groebnerBasis == 0 ],
-              GetVariables[ groebnerBasis, s ]
-            ],
-            sol_ /; TrueQ[ assumptions/.sol ]
-          ]
-        },
-        ( rules /. Dispatch[#] ) & /@ solutions
+        ]&,
+        solutions
       ]
-      *)
   ];
 
 PackageScope["RestrictFamily"]
