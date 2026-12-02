@@ -614,11 +614,8 @@ ReduceViaLogic[ proposition_, OptionsPattern[] ] :=
 
     UpdateEquivalences[ { prop_, knowns_, equivs_ } ] :=
       With[ { newEquivs = FindEquivs @  prop },
-        { prop/.Dispatch[newEquivs], FixKnowns @ knowns, Join[ equivs/.Dispatch[newEquivs], newEquivs ] }
+        { prop/.Dispatch[newEquivs],  knowns, Join[ equivs/.Dispatch[newEquivs], newEquivs ] }
       ];
-
-    FixKnowns[ knowns_List ] := 
-      knowns/.(HoldPattern[Not[i_]->True] :> HoldPattern[i -> False] )
 
     RepeatedUpdateEquivalences =
       FixedPoint[ UpdateEquivalences, # ]&;
