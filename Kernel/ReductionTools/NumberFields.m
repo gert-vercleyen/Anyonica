@@ -12,7 +12,6 @@ Options[ListToNumberField] =
         "MaxLength" -> 5
     };
 
-
 ListToNumberField[ lis_List, opts:OptionsPattern[] ] := 
     With[ { 
             ml  = OptionValue["MaxLength"], 
