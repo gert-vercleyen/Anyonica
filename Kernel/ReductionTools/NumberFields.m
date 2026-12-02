@@ -49,7 +49,7 @@ Options[ToCyclotomicField] =
     };
 
 ToCyclotomicField[ vals_, opts:OptionsPattern[] ] :=
-	Module[{ result, uniquevals, newuniquevals, maxd, zetan, i, map },
+	Module[{ result, uniquevals, maxd, zetan, i, map, verbose },
         verbose    = OptionValue["Verbose"];
         i          = OptionValue["MinDegree"];
         maxd       = OptionValue["MaxDegree"];
