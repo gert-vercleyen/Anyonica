@@ -152,7 +152,7 @@ SolveGroebnerSystem[ system_Association, s_ ] :=
     rules         = system["Rules"],
     solutions
     },
-    If[ basis === {1} || assumpions === False, Return @ { } ];
+    If[ basis === {1} || assumptions === False, Return @ { } ];
     solutions = 
       If[ 
         basis === {},
@@ -163,8 +163,9 @@ SolveGroebnerSystem[ system_Association, s_ ] :=
           GetVariables[ basis, s ]
         ]
       ];
-      Join @@ (
-        RestricFamily[ 
+      Join @@ 
+      Map[
+        RestrictFamily[ 
           rules /. Dispatch[#],
           assumptions /. Dispatch[#],
           s
