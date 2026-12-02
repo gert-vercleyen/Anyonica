@@ -1213,7 +1213,7 @@ ToRationalPhase::usage =
  
 
 ToRationalPhase[ z_, dz_ ] :=
-  With[ { nz = InfN[ z, 100 ] },
+  With[ { nz = InfN[ z, 128 ] },
     Which[
       nz == 1
       ,
@@ -1231,9 +1231,11 @@ ToRationalPhase[ z_, dz_ ] :=
       ,
       -I
       ,
-      True
+      Abs[z] != 1
       ,
-      (-1)^(Rationalize[Log[nz]/(I Pi),dz])
+      $Failed
+      ,
+      (-1)^(Rationalize[Arg[nz]/Pi,dz])
     ]
   ];
   
