@@ -279,7 +279,7 @@ ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] :=
 
     printlog["Gen:results", {procID, result, t }];
 
-    If[ sess == None && ext == "Julia", DeleteObject @ session ]; 
+    If[ sess === None && ext === "Julia", DeleteObject @ session ]; 
 
     result
     
