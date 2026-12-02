@@ -1884,11 +1884,10 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "PHSI:symmetries", { id_, symmetries_,
     ];
   ];
 
-
-MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, pols_, var_, optionList_ } ] :=
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, systems_, optionList_ } ] :=
   Module[ { fn1 },
     fn1 = dataFileName[ id, dir, "RBLArguments" ];
-    safeExport[ fn1, { pols, var, optionList } ];
+    safeExport[ fn1, { systems, optionList } ];
 
     AddCell[
       fileName,
@@ -1897,11 +1896,48 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, pols_, var_, option
         id,
         dir,
         "ReduceByLinearity",
-        { "Polynomials", "Var" },
+        { "Systems" },
         optionList,
         fn1
       ]
     ];
+  ];
+
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:rules", { id_, rules_, nSplits_ } ] :=
+  Module[ { fn1 },
+    fn1 = dataFileName[ id, dir, "LinearRules" ];
+    safeExport[ fn1, rules ];
+
+    AddCell[
+      fileName,
+      nbo,
+      Cell[
+        TextData[{
+          inputStyle[ "Solving " <> ToString[ Length @ rules ] <> " polynomials with disjoint variables: " ],
+          hyperlinkBox[ "rules", fn1 ],
+          inputStyle[
+            ".\n" <> ToString[ nSplits ] <> " denominators can be zero: " <> ToString[ 2^nSplits ] <> " cases."
+          ]
+        }],
+        "Text",
+        CellTags -> { id, "Info" }
+      ]
+    ];
+  ];
+
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:no_solutions", { id_ } ] :=
+  AddCell[
+    fileName,
+    nbo,
+    Cell[
+      TextData[{
+        inputStyle[
+          "The system has no solutions: a polynomial that has to vanish is non-zero, or an assumption is false."
+        ]
+      }],
+      "Text",
+      CellTags -> { id, "Info" }
+    ]
   ];
 
 MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:pol_problem", { id_, pol_, pols_ } ] :=

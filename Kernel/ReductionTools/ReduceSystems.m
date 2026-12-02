@@ -758,7 +758,489 @@ Which[
 +---------------------------------------------------------------------------+
 *)
 
+PackageExport["ReduceByLinearity"]
 
+ReduceByLinearity::usage =
+  "ReduceByLinearity[systems] reduces each system <| \"Polynomials\" -> pols, \"Assumptions\" -> prop, " <>
+  "\"Rules\" -> rules, \"Parameter\" -> s |> of the list systems by solving the polynomials that are linear in " <>
+  "one of the variables s[i] for that variable. It returns a list of systems of the same form in which no " <>
+  "polynomial is linear in a variable. Nothing is assumed about the variables apart from prop.\n" <>
+  "ReduceByLinearity[polList,s] does the same for the list of polynomials polList, assuming that none of the " <>
+  "variables s[1], ..., s[n] are zero. The rules of the result give these variables in terms of the remaining ones.";
+
+Options[ReduceByLinearity] =
+  {
+    "SimplifyIntermediateResultsBy"    -> RootReduce,
+    "PreEqualCheck"                    -> RootReduce,
+    "LinearReductionWeight"            -> RationalWeight,
+    "MaxBranchesPerStep"               -> 16,
+    "ReduceAssumptions"                -> True,
+    "ReduceByLinearityMaxMemoryFactor" -> .9
+  };
+
+
+(* For legacy compatibility *)
+ReduceByLinearity[ polList_List, s_Symbol, opts:OptionsPattern[] ] :=
+  With[ { vars = GetVariables[ polList, s ] },
+    ReduceByLinearity[
+      {
+        <|
+          "Polynomials" -> polList,
+          "Assumptions" -> And @@ ( # != 0 & /@ vars ),
+          "Rules"       -> Thread[ vars -> vars ],
+          "Parameter"   -> s
+        |>
+      },
+      opts
+    ]
+  ];
+
+
+ReduceByLinearity[ systems : { ___Association }, opts:OptionsPattern[] ] :=
+  Module[ { procID, time, result },
+    procID = ToString @ Unique[];
+
+    printlog[ "RBL:init", { procID, systems, { opts } } ];
+
+    { time, result } =
+      AbsoluteTiming[
+        Join @@ ( 
+          AddOptions[opts][ReduceSystemByLinearity][ 
+            #, 
+            #["Parameter"]
+          ]& /@ systems 
+        )
+      ];
+
+    printlog[ "Gen:results", { procID, result, time } ];
+
+    result
+  ];
+
+PackageExport["RBL"]
+
+RBL::usage =
+  "Shorthand for ReduceByLinearity.";
+
+RBL = ReduceByLinearity;
+
+(* Reduces one system. 
+   The local functions work on a list { pols, nz, other, rules }, where
+   * pols   are the polynomials that have to vanish,
+   * nz     are polynomials that are known to be non-zero. The variables in this list are the non-zero variables,
+   * other  is the part of the assumptions that is not of the form p != 0,
+   * rules  give the variables that have been solved in terms of the remaining variables. 
+*)
+Options[ReduceSystemByLinearity] := 
+  Options[ReduceByLinearity];
+
+ReduceSystemByLinearity[ system_Association, s_, opts:OptionsPattern[] ] :=
+  Module[
+    { simplify, check, weight, reduceAssumptions, maxMemFactor,
+      maxSplits, rootReduce, id, allVars, fRules, nz0, other0, pols0,
+      Unreduced, Vars, NonZeroVars, PolForm, Simplified, ToPol, 
+      RemoveContent, ContentVars, NonZeroPols, SplitAssumptions, 
+      StripNonZeroFactors, NonZeroQ, LinearRules, LinearPols,
+      ChooseRule, SelectRules, SplitCase, UpdateSystem, SafeUpdate, InvalidQ, 
+      RecursiveReduce, ToSystem, CR
+    },
+
+    (* For simplicity*)
+    CR = CoefficientRules;
+    OV = OptionValue;
+
+    simplify          = OptionValue["SimplifyIntermediateResultsBy"];
+    check             = OptionValue["PreEqualCheck"];
+    weight            = OptionValue["LinearReductionWeight"];
+    reduceAssumptions = OptionValue["ReduceAssumptions"];
+    maxMemFactor      = OptionValue["ReduceByLinearityMaxMemoryFactor"];
+
+    (* For simplicity*)
+    CR = CoefficientRules;
+
+    (* k denominators that may be zero give 2^k cases, 
+       so one step takes at most Log2 of the cap *)
+    maxSplits = Max[ 0, Floor @ Log2 @ OptionValue @ "MaxBranchesPerStep"];
+
+    rootReduce = 
+      If[ 
+        simplify === RootReduce && MemberQ[ system["Polynomials"], _Root, Infinity ],
+        SafeRootReduce,
+        Identity
+      ];
+
+    id     := ToString @ Unique[];
+    fRules  = system["Rules"];
+    allVars = GetVariables[ { system["Polynomials"], system["Assumptions"] }, s ];
+
+    Vars[ expr_ ] := GetVariables[ expr, s ];
+
+    NonZeroVars[ nz_ ] := Cases[ nz, _s ];
+
+    PolForm = Expand @* Numerator @* Cancel @* Together;
+
+    Simplified[ pol_ ] := 
+      With[ { new = rootReduce @ simplify @ pol },
+        If[ NumericQ @ new && TrueQ[check @ new == 0], 0, new ]
+      ];
+    
+    ToPol = Simplified @* PolForm;
+
+    (* Divide pol by last coeff and nonzero vars that all terms share *)
+    RemoveContent[ pol_, nzVars_List ] := 
+      With[ { vars = Vars @ pol },
+        If[ 
+          vars === { },
+          pol,
+          With[ 
+            { cr = CR[ pol, vars ] },
+            { minExps = 
+                ( Min /@ Transpose @ Keys @ cr ) *
+                Boole[ MemberQ[ nzVars, # ]& /@ vars ] 
+            },
+            Expand @ Cancel[ pol / ( cr[[ -1, 2 ]] * Times @@ (vars^minExps) ) ]
+          ]
+        ]
+      ];
+
+    (* Vars that divide all terms of pol *)
+    ContentVars[ pol_ ] := 
+      With[ { vars = Vars @ pol },
+        If[ 
+          vars === { },
+          { },
+          Pick[ 
+            vars,
+            Positive[ Min /@ Transpose @ Keys @ CR[ pol, vars ] ]
+          ]
+        ]
+      ];
+
+    (* The non-zero expressions exprs as a list of non-zero polynomials. 
+       A monomial times a polynomial is non-zero if and only if its variables 
+       and the polynomial are non-zero, so the variables are split off. 
+       Numbers are removed, except 0, which means the assumptions cannot hold *)
+    NonZeroPols[ exprs_List ] := 
+      DeleteDuplicates @ 
+      DeleteCases[ n_?NumericQ /; check[n] =!= 0 ] @ 
+      Flatten[ 
+        { ContentVars @ #, RemoveContent[ #, Vars @ # ] } & /@
+        ( ToPol /@ exprs)
+      ];
+    
+    (* 
+      { 
+        expressions that prop declares to be non-zero, 
+        conjunction of the conjuncts of prop of any other form 
+      } 
+    *)
+    SplitAssumptions[ prop_ ] :=
+      With[ { conjuncts = If[ Head[ prop ] === And, List @@ prop, { prop } ] },
+        {
+          Subtract @@@ Cases[ conjuncts, HoldPattern[ Unequal[ _, _ ] ] ],
+          And @@ DeleteCases[ conjuncts, HoldPattern[ Unequal[ _, _ ] ] ]
+        }
+      ];
+
+    (* pol without the factors that it has in common with the non-zero polynomials nz. 
+      A common divisor of pol and a non-zero polynomial cannot vanish *)
+    StripNonZeroFactors[ pol_, nz_List ] :=
+      With[
+        { vars = Vars @ pol },
+        { nzPols = Select[ DeleteCases[ nz, _s ], IntersectingQ[ vars, Vars @ # ]& ] },
+        FixedPoint[
+          Function[ p, Fold[ Cancel[ #1 / PolynomialGCD[ #1, #2 ] ]&, p, nzPols ] ],
+          RemoveContent[ pol, NonZeroVars @ nz ]
+        ]
+      ];
+
+    NonZeroQ[ pol_, nz_List ] :=
+      With[ { rest = StripNonZeroFactors[ pol, nz ] },
+        NumericQ[ rest ] && check[ rest ] =!= 0
+      ];
+
+    (* The ways to solve pol for one of its variables x in which it is linear: 
+       a list of { key, x, a, b } with pol == a x + b. 
+       Rules with a small key come first. 
+       The key is { 0, weight } if the denominator a is trivially non-zero, 
+       i.e. a number or a monomial in non-zero variables, 
+       and { 1, weight } otherwise *)
+
+    LinearRules[ pol_, vars_, nzVars_ ] := 
+      SortBy[ 
+        Function[ x,
+          With[ 
+            { a = Coefficient[ pol, x ], b = Coefficient[ pol, x, 0 ] },
+            { 
+              { Boole[ !NumericQ @ RemoveContent[ a, nzVars ] ], weight[ -b, a ] },
+              x, a, b
+            }
+          ]
+        ] /@ Pick[ vars, Exponent[ pol, # ]& /@ vars, 1 ]
+        ,
+        First
+      ];
+
+    (* { key of its first rule, position, variables, rules } 
+      for each polynomial that is linear in a variable, ordered by key *)
+    LinearPols[ pols_, nzVars_ ] :=
+      SortBy[ 
+        Cases[ 
+          MapIndexed[ 
+            With[ 
+              { vars = Vars @ #1 },
+              { LinearRules[ #1, vars, nzVars ], First @ #2, vars }
+            ]&,
+            pols
+          ],
+          { rules : { __ }, pos_, vs_ } :> { rules[[ 1, 1 ]], pos, vs, rules }
+        ]
+        ,
+        First
+      ];
+
+    (* The rule that is used for a polynomial, 
+       given its entry in the result of LinearPols: 
+       { type, position, x, a, b }. The type is
+       "NonZero"  if the denominator a is known to be non-zero,
+       "Deduced"  if a is non-zero because b is: a x + b == 0 and a == 0 would give b == 0,
+       "Split"    if both a != 0 and a == 0 have to be considered *)
+      ChooseRule[ { { 0, _  }, pos_, _, rules_ }, _ ] := 
+        Join[ { "NonZero", pos }, Rest @ First @ rules ];
+
+      ChooseRule[ { _, pos_, _, rules_ }, nz_ ] := 
+        FirstCase[ 
+          rules,
+          { _, x_, a_, b_ } /; NonZeroQ[ a, nz ] :> { "NonZero", pos, x, a, b },
+          FirstCase[ 
+            rules, 
+            { _, x_, a_, b_ } /; NonZeroQ[ b, nz ] :> { "Deduced", pos, x, a, b },
+            Join[ { "Split", pos }, Rest @ First @ rules ]
+          ]
+        ];
+      
+    (* The rules of one step: polynomials with pairwise disjoint variables, 
+       each with the rule that solves it. 
+       The number of rules without a case distinction is not limited. 
+       Rules of type "Split" are taken until there are maxSplits of them. 
+       If there is nothing else to do, one rule of type "Split" is taken 
+       whatever maxSplits is *)
+    
+    SelectRules[ pols_, nz_ ] := 
+      Module[{ lps, usedVars, chosen, nSplits, firstSplit, rule },
+        usedVars   = { };
+        chosen     = { };
+        nSplits    = 0;
+        firstSplit = None;
+
+        lps = LinearPols[ pols, NonZeroVars @ nz ];
+
+        (* As long as some denominators are trivially non-zero only 
+           those rules are used. A case distinction in the same step 
+           would repeat their substitutions in every case *)
+        
+        If[ 
+          lps =!= { } && lps[[ 1, 1, 1 ]] === 0,
+          lps = TakeWhile[ lps, #[[ 1, 1 ]] === 0 & ]
+        ];
+
+        Do[
+          If[ IntersectingQ[ usedVars, lp[[3]] ], Continue[] ];
+          rule = ChooseRule[ lp, nz ];
+          If[ 
+            First @ rule === "Split" && nSplits >= maxSplits,
+            firstSplit = rule; Break[]
+          ];
+          If[ First @ rule === "Split", nSplits++ ];
+          
+          AppendTo[ chosen, rule ]; (* TODO: EEEUW UGLY UGLY UGLY *)
+          usedVars = Join[ usedVars, lp[[3]] ],
+          { lp, lps }
+        ];
+
+        If[ chosen === { } && firstSplit =!= None, { firstSplit }, chosen ]
+      ];
+
+      (* Case n of the 2^k cases for the k rules of type "Split": 
+      { rules with a != 0, rules with a == 0 }. 
+      The binary digits of n mark the denominators that are zero, 
+      so in case 0 no denominator is zero *)
+    SplitCase[ chosen_, n_ ] :=
+      With[
+        { splits = Cases[ chosen, { "Split", __ } ] },
+        { zero = Pick[ splits, Rest @ IntegerDigits[ n + 2^Length[ splits ], 2 ], 1 ] },
+        { Complement[ chosen, zero ], zero }
+      ];
+
+    (* The system for one case. 
+       The polynomials of all rules leave the system: 
+      a x + b is solved for x if a != 0, and it is replaced by a and b if a == 0 
+    *)
+    UpdateSystem[ { pols_, nz_, other_, rules_ }, { solved_, zero_ } ] :=
+      Module[ { subst, dispatch, zeroDens, modZero, otherParts, newNZ, nzVars, UpdatePol, newPols },
+        subst    = ( #[[3]] -> Cancel[ -#[[5]] / #[[4]] ] )& /@ solved;
+        dispatch = If[ subst === { }, { }, Dispatch @ subst ];
+
+        (* If a is zero then a without its non-zero factors is zero as well *)
+        zeroDens = Simplified @ StripNonZeroFactors[ #[[4]], nz ]& /@ zero;
+
+        (* Remainder modulo the denominators that are zero. 
+           These have no variables in common, so they form a
+           Groebner basis and the remainder is unique *)
+        modZero =
+          If[
+            zero === { },
+            Identity,
+            Expand @ PolynomialReduce[ #, zeroDens, allVars ][[2]] &
+          ];
+
+        otherParts = SplitAssumptions[ other /. dispatch ];
+
+        newNZ =
+          NonZeroPols[
+            modZero /@ PolForm /@
+            Join[
+              nz /. dispatch,
+              Cases[ solved, { "Deduced" | "Split", _, _, a_, _ } :> a ],
+              First @ otherParts
+            ]
+          ];
+
+        nzVars = NonZeroVars @ newNZ;
+
+        (* Polynomials that are not changed by the rules keep their form *)
+        UpdatePol[ pol_ ] :=
+          With[
+            { subs = pol /. dispatch },
+            { new = modZero @ If[ subs === pol, pol, PolForm @ subs ] },
+            If[ new === pol, pol, RemoveContent[ Simplified @ new, nzVars ] ]
+          ];
+
+        newPols =
+          TrimPolynomialList @
+          Join[
+            UpdatePol /@ Delete[ pols, List /@ Join[ solved, zero ][[ ;;, 2 ]] ],
+            RemoveContent[ Simplified @ modZero @ StripNonZeroFactors[ #[[5]], nz ], nzVars ]& /@ zero,
+            RemoveContent[ #, nzVars ]& /@ zeroDens
+          ];
+
+        (* Variables that are non-zero in this case only can now be divided out as well *)
+        If[
+          !SubsetQ[ NonZeroVars @ nz, nzVars ],
+          newPols = TrimPolynomialList[ RemoveContent[ #, nzVars ]& /@ newPols ]
+        ];
+
+        {
+          newPols,
+          newNZ,
+          Last @ otherParts,
+          Join[ 
+            Thread[ 
+              Keys @ rules -> 
+              Together[ Values @ rules /. dispatch ] 
+            ], 
+            subst 
+          ]
+        }
+      ]; 
+
+    SafeUpdate[ sys : { pols_, nz_, other_, rules_ }, case : { solved_, zero_ } ] :=
+      MemoryConstrained[
+        UpdateSystem[ sys, case ],
+        Floor[ MemoryAvailable[] * maxMemFactor ],
+        printlog[ "RBL:memory_overflow", { id } ];
+        Unreduced @
+        {
+          Join[ pols, Cases[ zero, { _, _, _, a_, _ } :> a ] ],
+          Join[ nz, Cases[ solved, { "Deduced" | "Split", _, _, a_, _ } :> a ] ],
+          other,
+          rules
+        }
+      ];
+
+      (* True if it is certain that the system has no solutions *)
+    InvalidQ[ { pols_, nz_, other_, _ } ] :=
+      Or[
+        other === False,
+        MemberQ[ nz, 0 ],
+        MemberQ[ pols, _?NumericQ ],
+        IntersectingQ[ pols, nz ]
+      ];
+
+    RecursiveReduce[ Unreduced[ sys_ ] ] := { sys };
+
+    RecursiveReduce[ sys : { pols_, nz_, _, _ } ] :=
+      If[
+        InvalidQ @ sys
+        ,
+        printlog[ "RBL:no_solutions", { id } ];
+        { }
+        ,
+        With[ { chosen = SelectRules[ pols, nz ] },
+          If[
+            chosen === { }
+            ,
+            printlog[ "RBL:no_rules_left", { id } ];
+            { sys }
+            ,
+            printlog[ "RBL:rules", { id, chosen, Count[ chosen, { "Split", __ } ] } ];
+            Join @@
+            Table[
+              RecursiveReduce @ SafeUpdate[ sys, SplitCase[ chosen, n ] ],
+              { n, 0, 2^Count[ chosen, { "Split", __ } ] - 1 }
+            ]
+          ]
+        ]
+      ];
+    
+    ToSystem[ { pols_, nz_, other_, rules_ } ] :=
+      With[
+        {
+          assumptions = ( And @@ ( # != 0 & /@ nz ) ) && other,
+          dispatch    = If[ rules === { }, { }, Dispatch @ rules ]
+        },
+        {
+          reduced =
+            If[
+              TrueQ @ reduceAssumptions,
+              LogicalExpand @ Reduce[ assumptions, Backsubstitution -> True ],
+              assumptions
+            ]
+        },
+        If[
+          reduced === False,
+          { },
+          {
+            <|
+              "Polynomials" -> pols,
+              "Assumptions" -> reduced,
+              "Rules"       -> Thread[ Keys @ fRules -> simplify /@ ( Values @ fRules /. dispatch ) ],
+              "Parameter"   -> s
+            |>
+          }
+        ]
+      ];
+
+    { nz0, other0 } = SplitAssumptions[ And @@ Flatten @ { system["Assumptions"] } ];
+    nz0   = NonZeroPols @ nz0;
+    pols0 = 
+      TrimPolynomialList[ 
+        RemoveContent[ ToPol @ #, NonZeroVars @ nz0 ]& /@ system["Polynomials"] 
+      ];
+
+    Join @@
+    Map[
+      ToSystem,
+      Block[ { $RecursionLimit = Infinity },
+        RecursiveReduce @ { pols0, nz0, other0, { } }
+      ]
+    ]
+
+  ];
+
+
+
+(*
 PackageExport["ReduceByLinearity"]
 
 ReduceByLinearity::usage =
