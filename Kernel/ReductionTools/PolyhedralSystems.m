@@ -1373,10 +1373,9 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
 PackageExport["HGS"]
 
 HGS::usage =
-"Shorthand for HexagonGroebnerSystems.";
+  "Shorthand for HexagonGroebnerSystems.";
 
-HGS =
-HexagonGroebnerSystems;
+HGS = HexagonGroebnerSystems;
 
 Options[QuickSolve] = { "SimplifyBy" -> RootReduce };
 
