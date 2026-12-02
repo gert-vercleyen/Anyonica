@@ -81,7 +81,7 @@ ReduceBinomialSystem[ binomialEqns_, variables_, opts:OptionsPattern[] ] :=
 (
   argCheck[ binomialEqns, variables ];
   Module[
-    { eqns, vars, revertVars, x, procID, result, t },
+    { eqns, vars, revertVars, x, procID, result, t, equivs },
 
     procID = 
       ToString @ Unique[];
