@@ -380,7 +380,7 @@ GaugeSymmetryEquivalentQ[ gaugeMatrix_?MatrixQ, opts:OptionsPattern[] ][ sol1_, 
 GaugeSymmetryEquivalentQ[ { r_?MatrixQ, h_?MatrixQ }, opts:OptionsPattern[] ][ sol1_, sol2_ ] :=
   Module[{
       rank, numericQ, sd, simplify, values1, values2, unitaryGaugeQ, differentAbsQ,
-      preEqCheck, expRHS, NonOneCoeff,noc, procID, time, result, invariants
+      preEqCheck, expRHS, NonOneCoeff,noc, procID, time, result, invariants, divRHS
     },
     procID =
       ToString @ Unique[];
@@ -1086,7 +1086,7 @@ Options[ GaugeSplitBasis ] :=
   Options[GaugeSplitTransform];
 
 GaugeSplitBasis[ ring_FusionRing, opts:OptionsPattern[] ] :=
-  Module[ { V, n, symbols, io, zeros },
+  Module[ { V, n, symbols, io, zeros, getSymbols },
     zeros = OptionValue["Zeros"];
     If[ MatchQ[ zeros, { _Rule ..  } ], zeros = Keys @ zeros ];
 
