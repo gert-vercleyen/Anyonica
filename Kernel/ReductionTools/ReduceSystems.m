@@ -386,6 +386,8 @@ ReduceByBinomials[ sumEqns_, binomialEqns_, vars_, s_, opts:OptionsPattern[] ] :
     invars                = OptionValue["TrimUsingInvariants"];
     procID                = ToString[Unique[]];
 
+    If[ invars === { }, invars = False ];
+
     printlog["RBM:init", {procID, sumEqns, binomialEqns, vars, s, {opts}}];
 
     { absTime, result } =
