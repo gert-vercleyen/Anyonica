@@ -118,7 +118,7 @@ Module[
     DeleteDuplicates @
     DeleteCases[0] @
     Map[
-      simplify[ AddOptions[ops][PolynomialReduce][ #, gb, vars ][[2]] ]&,
+      simplify[ AddOptions[opts][PolynomialReduce][ #, gb, vars ][[2]] ]&,
       sys
     ];
 
