@@ -490,6 +490,7 @@ Options[BooleanZeroValues] :=
 BooleanZeroValues[ prop_, remainingVars_, opts:OptionsPattern[] ] :=
   Module[
     { instances, procID, result, time },
+    procID = ToString @ Unique[];
 
     printlog["BZV:init",{procID,prop,remainingVars,{opts}}];
 
