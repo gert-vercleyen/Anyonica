@@ -6,7 +6,6 @@
 Package["Anyonica`"]
 
 
-
 PackageExport["ParallelGroebnerBasis"]
 
 ParallelGroebnerBasis::usage =
