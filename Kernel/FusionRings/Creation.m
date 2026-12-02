@@ -83,6 +83,7 @@ FusionRing[ r_ ][ k_ ] :=
 Options[ InitializeFusionRing ] =
   Options[ FusionRing ];
 
+(* TODO: CheckArgs doesn't know what multTab and others are...*)
 CheckArgs[ops:OptionsPattern[]] := 
   Which[
     multTab === Missing
