@@ -679,7 +679,7 @@ Options[ReduceSemiLinModZ] :=
     Options[ConsistentQ];
 
 ReduceSemiLinModZ[ mat_, rhs_, s_, opts:OptionsPattern[]  ] := 
-  Module[{ uInv, upperTriang, leftHandSides, rightHandSides },
+  Module[{ uInv, upperTriang, leftHandSides, rightHandSides, expRHS, r, consistent },
     
     { uInv, upperTriang  } =
       Normal @ SparseHermiteDecomposition[mat];
