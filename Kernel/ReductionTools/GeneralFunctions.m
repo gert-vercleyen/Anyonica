@@ -1234,6 +1234,8 @@ ToRationalPhase[ z_, dz_ ] :=
       ,
       $Failed
       ,
+      True
+      ,
       (-1)^(Rationalize[Arg[nz]/Pi,dz])
     ]
   ];
