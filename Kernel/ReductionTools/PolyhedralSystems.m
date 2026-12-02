@@ -1400,12 +1400,12 @@ QuickSolve[ system_, var_, opts:OptionsPattern[] ] :=
             ToNumericRootIsolation @
             SolveUsingReduce[
               simplestPol == 0,
-              { var }
+              GetVariables[ pols, var ]
             ],
             sol_ /;
             And[
               TrueQ[ Reduce @ simplify[ assumptions /. sol ] ],
-              MatchQ[ SafeRootReduce[ pols/.sol ], {0...} ]
+              MatchQ[ simplify @ SafeRootReduce[ pols/.sol ], {0 ...} ]
             ]
           ]
       },
