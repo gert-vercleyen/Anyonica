@@ -147,21 +147,31 @@ PackageScope["SolveGroebnerSystem"]
 
 (* Construct solutions to the systems returned by the various GroebnerSystems functions *)
 SolveGroebnerSystem[ system_Association, s_ ] :=
-  With[{
+  Module[{
     groebnerBasis = system["GroebnerBasis"],
-    assumptions   = system["Assumptions"],
-    rules         = system["Rules"]
+    assumptions   = Replace[ system["Assumptions"], None -> True ],
+    rules         = system["Rules"],
+    solutions
     },
-    Which[
-      groebnerBasis === { 1 }
-      ,
-      { },
-      groebnerBasis === { }
-      ,
-      If[ (assumptions/.rules) === False, { }, { rules } ]
-      ,
-      True
-      ,
+    If[ basis === {1} || assumpions === False, Return @ { } ];
+    solutions = 
+      If[ 
+        basis === {},
+        { { } },
+        ToNumericRootIsolation @ 
+        SolveUsingReduce[
+          Thread[ basis == 0 ],
+          GetVariables[ basis, s ]
+        ]
+      ];
+      Join @@ (
+        RestricFamily[ 
+          rules /. Dispatch[#],
+          assumptions /. Dispatch[#],
+          s
+        ] /@ solutions
+      )
+      (*
       With[{
         solutions =
           ToNumericRootIsolation @ (* Fix Root expressions with 1 as last arg *)
@@ -175,5 +185,92 @@ SolveGroebnerSystem[ system_Association, s_ ] :=
         },
         ( rules /. Dispatch[#] ) & /@ solutions
       ]
-    ]
+      *)
+  ];
+
+PackageScope["RestrictFamily"]
+
+RestrictFamily[ rules_, condition_, s_ ] :=
+  Module[{ params, domain, reduced, branches, rulesFor },
+    params = GetVariables[ Values @ rules, s ];
+    
+    domain = condition /. rules;
+
+    If[ domain === False, Return @ {} ];
+
+    If[ domain === True, Return @ {rules} ];
+
+    reduced = 
+      If[ 
+        params === {},
+        domain,
+        Reduce[ 
+          domain,
+          params,
+          Complexes,
+          Backsubstitution -> True
+        ]
+      ];
+
+    If[ reduced === False, Return @ {} ];
+
+    If[ 
+      !FreeQ[reduced,_Reduce] || reduced == $Failed, 
+      reduced = domain 
+    ];
+
+    reduced = LogicalExpand[reduced];
+
+    branches = 
+      If[ 
+        Head[reduced] === Or,
+        List @@ reduced,
+        {reduced}
+      ];
+
+    rulesFor[branch_] := 
+      Module[{terms, bindings, substitution, residual },
+        If[ 
+          rules === { }, 
+          Return @ 
+          ConditionalExpression[ { }, branch ] 
+        ];
+
+        terms = 
+          If[ 
+            Head[branch] === And,
+            List @@ branch,
+            {branch}
+          ];
+
+        bindings = 
+          Cases[ 
+            terms,
+            HoldPattern[ lhs_ == rhs_ ] :>
+            Which[
+              MemberQ[ params, lhs ], lhs -> rhs,
+              MemberQ[ params, rhs ], rhs -> lhs,
+              True, Nothing
+            ]
+          ];
+
+        substitution = 
+          Thread[ 
+            params -> 
+            FixedPoint[ 
+              ReplaceAll[bindings], 
+              params, 
+              Length @ bindings
+            ]
+          ];
+
+        residual = branch /. substitution;
+
+        MapAt[ 
+          ConditionalExpression[ # /. substitution, residual ]&,
+          rules,
+          {all,2}
+        ]
+      ];
+      rulesFor /@ branches
   ];
