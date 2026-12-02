@@ -115,7 +115,7 @@ Options[PermutedFusionCategory] :=
 
 (*TODO: include dims ... *)
 PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
-  Module[ { pVec, permutedRing, sMat },
+  Module[ { pVec, permutedRing, sMat, twists },
     pVec =
       Permute[ Range @ Length @ perm, PermutationCycles @ perm ];
 
