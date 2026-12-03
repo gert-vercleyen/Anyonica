@@ -238,8 +238,6 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
                   BooleanMinimize @ #1, 
                   #2 
                 ]& ,
-              "Reduce", 
-                ZeroValuesFromReduce,
               "CCode",  
                 CCodeZeroValues
             ] @@
@@ -512,17 +510,6 @@ BooleanZeroValues[ prop_, remainingVars_, opts:OptionsPattern[] ] :=
     result
 
   ];
-
-ZeroValuesFromReduce[ prop_, reducedVars_ ] :=
-  SolveUsingReduce[
-    Join[
-      PropToEqns @ prop,
-      Thread[ 0 <= reducedVars <= 1 ]
-    ],
-    reducedVars,
-    Integers
-  ]//
-  ReplaceAll[ {HoldPattern[a_->0]:>a->False, HoldPattern[a_->1]:>a->True } ];
 
 CCodeZeroValues[ prop_, reducedVars_ ] :=
   SolveDiophantineSystem[ PropToEqns @ prop, reducedVars, { 0, 1 } ]//
