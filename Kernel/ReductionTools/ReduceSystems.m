@@ -491,7 +491,7 @@ SolveAndUpdate[ binEqns_, sumEqns_, constraints_, vars_, s_, opts:OptionsPattern
         ];
 
       If[
-        invars === False || Length[soln] === 1
+        invars =!= False && Length[soln] =!= 1
         ,
         printlog["SAU:using_invariants", {procID,Length @ soln}];
 
