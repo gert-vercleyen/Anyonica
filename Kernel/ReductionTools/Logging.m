@@ -2134,10 +2134,10 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBS:results", { id_, results_, time_ 
     ]
   ];
 
-MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:init", { id_, eqns_, vars_, optionlist_ } ] :=
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:init", { id_, eqns_, vars_, optionList___ } ] :=
   Module[{fn},
     fn = dataFileName[ id, dir, "RBSVHDArguments" ];
-    safeExport[ fn1, { equations, vars, optionList } ];
+    safeExport[ fn, { eqns, vars, optionList } ];
     AddCell[
       fileName,
       nbo,
@@ -2145,11 +2145,11 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:init", { id_, eqns_, vars_, op
         id,
         dir,
         "ReduceBinSysHermite",
-        { eqns, vars },
-        optionlist,
+        { "Equations", "Variables" },
+        optionList,
         fn
       ]
-    ]
+    ];
   ];
 
 MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:hermitestart", { id_, var_ } ] :=
