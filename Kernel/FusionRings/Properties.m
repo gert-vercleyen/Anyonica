@@ -469,6 +469,8 @@ PackageExport["SFR"]
 SFR::usage = 
   "Shorthand for SubFusionRings";
 
+SFR = SubFusionRings;
+
 PackageExport["InjectionForm"]
 
 InjectionForm::usage =
@@ -1005,6 +1007,7 @@ PackageExport["UG"]
 UG::usage = 
   "Shorthand for UniversalGrading."
 
+UG = UniversalGrading;
 
 PackageExport["FusionRingCommutator"]
 
