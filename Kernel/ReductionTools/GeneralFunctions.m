@@ -414,14 +414,12 @@ SimplifyVariables[ exprList_, olds_Symbol, s_ ] :=
   SimplifyVariables[ exprList, GetVariables[ exprList, olds ], s ];
 (* Replace all equivalent variables by a representative of the equivalence class *)
 
-PackageExport["ReplaceByRepresentatives"]
+PackageScope["ReplaceByRepresentatives"]
 
 ReplaceByRepresentatives::usage =
   "ReplaceByRepresentatives[equivClasses, representatives, expr] returns expr" <>
   " with all occurrences e_i in expr replaced by their representatives" <>
-  " according to the equivalence class that e_i belongs to.\n" <>
-  "ReplaceByRepresentatives[equivClasses, representatives] is the operator form of" <>
-  "ReplaceByRepresentatives";
+  " according to the equivalence class that e_i belongs to.\n";
 
 ReplaceByRepresentatives::repnotinclass =
   "One or more classes in `1` does not contain an element from `2` at " <>
@@ -433,7 +431,7 @@ ReplaceByRepresentatives[ equivClasses_List, reps_, expr_ ] :=
     With[{
       repRules =
         MapThread[
-          Table[ expr -> #1, { expr, #2 } ]&,
+          Table[ ex -> #1, { ex, #2 } ]&,
           { reps, equivClasses }
         ] // Flatten
       },
