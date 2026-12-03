@@ -169,11 +169,12 @@ Options[ReduceBinSysHermite] :=
 
 ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] := 
   Module[ { eqns, simplify, invalidSys, semilinsys, procID, rhs, th,  newRHS, 
-    u, h, mat, t, result, check, x, checkValidity, neweqns, newvars, revertvars,
-    hnf, rank }, 
+    u, h, mat, t, result, check, x, checkValidity, neweqns, newvars, revertvars, 
+    rank }, 
 
     procID   = ToString @ Unique[];
     check    = OptionValue["PreEqualCheck"];
+    simplify = OptionValue["SimplifyIntermediateResultsBy"];
 
     eqns = TEL @ Map[ simplify, preEqns ]; 
 
@@ -181,7 +182,7 @@ ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] :=
     { t, result } = 
     AbsoluteTiming[
 
-      printlog["RBSVHD:init", { procID, eqns, vars } ]; 
+      printlog["RBSVHD:init", { procID, eqns, vars, {opts} } ]; 
 
       (* Check for trivial system *)
       If[ 
