@@ -165,7 +165,7 @@ SolveGroebnerSystem[ system_Association, s_ ] :=
       Join @@ 
       Map[
         RestrictFamily[ 
-          rules /. Dispatch[#],
+          Quiet[rules /. Dispatch[#]],
           assumptions /. Dispatch[#],
           s
         ]&,
