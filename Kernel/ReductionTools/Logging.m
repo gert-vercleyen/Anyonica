@@ -1904,19 +1904,47 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, systems_, optionLis
   ];
 
 MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:rules", { id_, rules_, nSplits_ } ] :=
-  Module[ { fn1 },
+  Module[ { fn1, ruletopol, nicerules },
+    ruletopol[ rule_ ] :=
+      { rule[[1]], rule[[2]], rule[[3]]*rule[[4]]+rule[[5]]};
+
     fn1 = dataFileName[ id, dir, "LinearRules" ];
-    safeExport[ fn1, rules ];
+    safeExport[ fn1, ruletopol/@rules ];
+
+    nicerules[allrules_] :=  
+      Module[{strRule},
+        strRule[rule_]:=
+            "\t"<>
+            StringReplace[
+              ToString @ InputForm[ rule[[3]] -> -rule[[5]]/rule[[4]] ],
+              "*" -> " " 
+            ];
+
+        StringJoin[ 
+          "{\n",
+          StringRiffle[strRule/@allrules,",\n"],
+          "\n}"
+        ]
+      ];
+
 
     AddCell[
       fileName,
       nbo,
       Cell[
         TextData[{
-          inputStyle[ "Solving " <> ToString[ Length @ rules ] <> " polynomials with disjoint variables: " ],
-          hyperlinkBox[ "rules", fn1 ],
-          inputStyle[
-            ".\n" <> ToString[ nSplits ] <> " denominators can be zero: " <> ToString[ 2^nSplits ] <> " cases."
+          inputStyle[ "Solving " <> ToString[ Length @ rules ] <> " " ], 
+          hyperlinkBox[ "polynomials", fn1 ],
+          inputStyle[ 
+            StringJoin[ 
+              " with disjoint variables. Solutions:\n",
+              nicerules[rules], 
+              "\n",
+              ToString[ nSplits ],
+              " denominators can be zero: ",
+              ToString[ 2^nSplits ],
+              " cases."
+            ]
           ]
         }],
         "Text",
