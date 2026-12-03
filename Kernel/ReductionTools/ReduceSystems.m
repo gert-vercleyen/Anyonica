@@ -163,25 +163,17 @@ Options[ReduceBinSysHermite] :=
   Join[
     Options[ ReduceSemiLinModZ ],
     { 
-      "SimplifyIntermediateResultsBy" -> RootReduce,
-      "ExternalEvaluation" -> None,
-      "Session" -> None
+      "SimplifyIntermediateResultsBy" -> RootReduce
     }
   ];
 
-ReduceBinSysHermite::badopt = 
-  "Option \"ExternalEvaluation\" should be either None or \"Julia\"."
-
 ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] := 
-  Module[ { eqns, simplify, session, invalidSys, semilinsys, procID, rhs, th,  newRHS, 
-    u, h, mat, t, result, check, x, sess, ext, checkValidity, neweqns, newvars, revertvars,
+  Module[ { eqns, simplify, invalidSys, semilinsys, procID, rhs, th,  newRHS, 
+    u, h, mat, t, result, check, x, checkValidity, neweqns, newvars, revertvars,
     hnf, rank }, 
 
     procID   = ToString @ Unique[];
     check    = OptionValue["PreEqualCheck"];
-    sess     = OptionValue["Session"];
-    ext      = OptionValue["ExternalEvaluation"];
-    simplify = OptionValue["SimplifyIntermediateResultsBy"]; 
 
     eqns = TEL @ Map[ simplify, preEqns ]; 
 
@@ -198,14 +190,6 @@ ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] :=
       ];
 
       Catch[
-
-      If[ 
-        !MatchQ[ext, None | "Julia"], 
-        Message[ ReduceBinSysHermite::badopt ]; Abort[]
-      ];
-
-      session = 
-        If[ sess === None && ext === "Julia", StartExternalSession["Julia"], sess ];
 
       invalidSys = <| "Polynomials" -> {1}, "Assumptions" -> False, "Values" -> {} |>;
 
@@ -244,16 +228,12 @@ ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] :=
         Throw @ invalidSys 
       ];
       
-      hnf = 
-        If[ 
-          ext === "Julia", 
-          JuliaHNFWithTransform[ session, # ]&, 
-          SparseHermiteDecomposition
-        ];
-
       printlog[ "RBSVHD:hermitestart", { procID, ext } ];
 
-     { th, { u, h } } =  AbsoluteTiming @ hnf @ mat; 
+      { th, { u, h } } = 
+        AbsoluteTiming @ 
+        SparseHermiteDecomposition @ 
+        mat; 
 
       printlog[ "RBSVHD:hermitefinish", { procID, th, {u,h} } ];
 
@@ -279,10 +259,7 @@ ReduceBinSysHermite[ preEqns_, vars_, opts:OptionsPattern[] ] :=
 
     printlog["Gen:results", {procID, result, t }];
 
-    If[ sess === None && ext === "Julia", DeleteObject @ session ]; 
-
     result
-    
   ];
 
 FindEquivalences[ eqns_, x_ ] :=
