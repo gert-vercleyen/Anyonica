@@ -535,11 +535,17 @@ RSymbols::usage =
 
 (* Create a list of R-symbols *)
 RSymbols[ ring_FusionRing?FusionRingQ ] :=
-If[
-  Mult[ring] === 1,
-  (* THEN *)
-  R @@@ NZSC[ring],
-  (* ELSE *)
+Which[
+  Mult[ring] === 1
+  ,
+  R @@@ NZSC[ring]
+  ,
+  !CommutativeQ[ring]
+  ,
+  $Failed
+  ,
+  True
+  ,
   Module[ { a, b, c, non0Ns, multTab, mult1, mult2 },
     non0Ns = NZSC[ring];
     multTab = MT[ring];
