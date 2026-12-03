@@ -41,10 +41,9 @@ MonomialQ::usage =
   "MonomialQ[rat] returns true if the rational function rat has monomial denominator and numerator.";
 
 MonomialQ[ pol_ ] :=
-  With[ {
-    newPol = Cancel[Together[pol]] /. Power[ _, i_ ] /; i < 0 -> 1
-    },
-    Length[ MonomialList[ newPol ] ] === 1
+  With[ { newPol = Cancel @ Together @ pol },
+    Length @ MonomialList @ Numerator   @ newPol === 1 &&
+    Length @ MonomialList @ Denominator @ newPol === 1 
   ];
 
 MonomialPolynomialQ[ p_ ] := Length @ MonomialList[p] === 1; 
