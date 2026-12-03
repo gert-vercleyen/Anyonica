@@ -18,7 +18,7 @@ FusionCategories::usage =
 PackageExport["FusionCategory"]
 
 FusionCategory::usage =
-  "FusionCategory[ \"GrothendieckRing\" -> r, \"FSymbols\" -> fSymbols, opts ] initializes a fusion category with fusion ring r and F-symbols fSymbols. Extra options include \"RSymbols\"-> rSymbols to initialize a braided fusion category, \"PreEqualCheck\" -> f to apply a function f to both sides of each pentagon equation before checking equality.";
+  "FusionCategory[ \"FusionRing\" -> r, \"FSymbols\" -> fSymbols, opts ] initializes a fusion category with fusion ring r and F-symbols fSymbols. Extra options include \"RSymbols\"-> rSymbols to initialize a braided fusion category, \"PreEqualCheck\" -> f to apply a function f to both sides of each pentagon equation before checking equality.";
 FusionCategory::nofusionring =
   "No fusion ring is provided so no category could be initialized";
 FusionCategory::nofsymbols =
