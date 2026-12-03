@@ -2160,11 +2160,7 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:hermitestart", { id_, var_ } ]
       TextData[{
         inputStyle[ 
           "Started computing HermiteDecomposition using "<>
-          If[ 
-            var === None, 
-            "SparseHermiteDecomposition via JLINK.",
-            "external Julia session with OSCAR."
-           ] 
+          "SparseHermiteDecomposition via JLINK."
         ]
       }],
       "Text",
