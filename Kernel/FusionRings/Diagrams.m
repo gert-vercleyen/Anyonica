@@ -168,10 +168,21 @@ LeftOrderedFusionTrees::usage =
   "horizontal labels of the fusion tree (input anyons) and the last n labels denote the diagonal labels "<>
   "(fusion outcomes) from top to bottom.";
 
+LeftOrderedFusionTrees::levelissue = 
+  "The level `1` should be at least 1.";
+
 LeftOrderedFusionTrees[ ring_FusionRing, level_Integer ] :=
-  If[ 
-    level == 1,
-    NZSC @ ring,
+  Which[ 
+    level < 1
+    ,
+    Message[LeftOrderedFusionTrees::levelissue, level]; $Failed
+    ,
+    level == 1
+    ,
+    NZSC @ ring
+    ,
+    True
+    ,
     coupleLeftTree /@
     allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ];
   ];
@@ -184,10 +195,21 @@ RightOrderedFusionTrees::usage =
   "labels of the fusion tree (input anyons) and the last n labels denote the diagonal labels (fusion outcomes) from "<>
   "top to bottom.";
 
+RightOrderedFusionTrees::levelissue = 
+  "The level `1` should be at least 1.";
+
 RightOrderedFusionTrees[ ring_FusionRing?FusionRingQ, level_ ] :=
-  If[
-    level == 1,
-    NZSC @ ring,
+  Which[ 
+    level < 1
+    ,
+    Message[RightOrderedFusionTrees::levelissue, level]; $Failed
+    ,
+    level == 1
+    ,
+    NZSC @ ring
+    ,
+    True
+    ,
     coupleRightTree /@
     allChains[ validTwoLevelRightTreeQ, NZSC[ ring ], level ]
   ];
@@ -272,10 +294,12 @@ LeftHandedBasis::anyontypeabelian =
   "The anyontype `1` is abelian, only non-abelian anyons can be used for computation";
 LeftHandedBasis::incorrectnumberofanyons =
   "nAnyons `1` is not sufficient, need 3 or more anyons for a qubit";
+  ""
 
-LeftHandedBasis[cat_FusionCategory,nAnyons_, a_]:=
+LeftHandedBasis[cat_FusionCategory,nAnyons_Integer, a_]:=
   Module[{validStructConst, ring},
   (*Check validity of various inputs*)
+
     If[
       !ModularQ[cat],
        Message[ LeftHandedBasis::categorynotmodular, cat];
@@ -348,7 +372,7 @@ ValidBraidNumQ[ nBraid_, nAnyons_ ] :=
   
 (* a is the type of the anyon *)
 
-BraidMatrix[ cat_, nAnyons_, a_, nBraid_ ] :=
+BraidMatrix[ cat_, nAnyons_Integer, a_, nBraid_Integer ] :=
   Module[{ edgeLabels, R, F,dim,relevantLabels,mLP,aMiddle, nonZeroCoeff, zeroMatrixCoeffQ,matCoeff },
 
     (* Check validity of various inputs *)
