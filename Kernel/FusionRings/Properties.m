@@ -390,7 +390,7 @@ PackageExport["FormalCode"]
 
 FormalCode::usage =
   "FormalCode[ring] returns a 4-tuple that uniquely classifies the ring.";
-(*  "The first 3 numbers are the Rank, Multiplicity, and Number of non-selfdual particles, while the 4th is the position in the list of rings with common first 3 numbers, sorted by amount of nonzero structure constants and Barcode.";*)
+(*  "The first 3 numbers are the Rank, Multiplicity, and Number of non-selfdual particles, while the 4th is arbitrary *)
 
 SetAttributes[ FormalCode, Listable ];
 
@@ -411,53 +411,6 @@ FusionRing /: FC[ r_FusionRing?FusionRingQ ] :=
 (* If the ring does not have a barcode, either construct a new ring that does have one or never add the info to the
    ring in the first place.
  *)
-PackageExport["Barcode"]
-
-Barcode::usage =
-  "Barcode[ring] returns a number associated to the set of rings obtained by permuting the elements of ring."<>
-  "It equals the maximum of the numbers obtained flattening each multiplication table and interpreting the lists " <>
-  "of integers as digits of an integer in base Multiplicity[ring] + 1. It is therefore an invariant under" <>
-  "permutation of the elements of a ring and for rings with equal multiplicity it uniquely determines the " <>
-  "structure of a ring.";
-
-SetAttributes[ Barcode, Listable ];
-
-FusionRing /: Barcode[ r_FusionRing?FusionRingQ ] :=
-  Which[
-    r["Barcode"] =!= Missing[]
-    ,
-    r["Barcode"],
-    True
-    ,
-    Module[{ sRing, qds,permutations},
-      sRing =
-        FusionRing[
-          "MultiplicationTable" -> PermuteMultTab[ MT[r], PermVecSDConj[r] ]
-        ];
-
-      qds =
-        Rest @ FPDims[ sRing ]; (* 1 should be left alone *)
-
-      permutations =
-        Prepend[1] @* Flatten /@
-        Tuples[ Permutations /@ (GatherBy[ Range[ Rank[r] - 1 ], qds[[#]]& ] + 1) ];
-
-      Max[ multTabCode[ PermuteMultTab[ MT[sRing], # ], Mult[r] ]& /@ permutations ]
-    ]
-  ];
-
-(* multTabCode assigns a number to a fusion ring based on the multiplication table. This
-   number is unique per multiplication table but not invariant under permutations of the
-   elements. The function barcode will then take the maximum of these numbers to make it
-   independent of choice of basis.
-  *)
-
-multTabCode[ mat_List, mult_ ] :=
-  FromDigits[ Flatten[ mat ], mult + 1 ];
-
-multTabCode[ ring_FusionRing?FusionRingQ ] :=
-  multTabCode[ MT @ ring, Mult @ ring ];
-
 
 PackageExport["SubFusionRings"]
 

@@ -61,7 +61,6 @@ Options[ FusionRing ] =
       "Names",
       "ElementsName",
       "ElementNames",
-      "Barcode",
       "FormalParameters",
       "DirectProductDecompositions",
       "SubFusionRings",
@@ -174,7 +173,6 @@ InitializeFusionRing[ ops:OptionsPattern[] ] :=
         ,
         True,
         Association[
-          "Barcode" -> OptionValue["Barcode"],
           "DirectProductDecompositions" -> OptionValue["DirectProductDecompositions"],
           "Dual" -> Association[ # -> dualvec[[#]]& /@ Range[Length[multTab]] ],
           "ElementNames" -> elNames,

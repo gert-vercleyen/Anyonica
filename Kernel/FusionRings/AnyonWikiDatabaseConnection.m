@@ -923,7 +923,6 @@ ringRecord[ ring_Association, uuid_String, table_, code_ ] :=
       "Decompositions" -> decompositionData[ Lookup[ ring, "realizations" ] ],
       "Data" ->
         <|
-          "Barcode"                     -> Missing[],
           "DirectProductDecompositions" -> Missing[],
           "Dual"                        -> AssociationThread[ Range[n], dualVector[table] ],
           "ElementNames"                -> elementNames[ Lookup[ ring, "labels" ], n ],
