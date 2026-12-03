@@ -127,12 +127,6 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
           Throw @ { { } }
         ];
 
-        If[ 
-          OptionValue["FindZerosBy"] == "JuliaPicoSAT"
-          ,
-          Print["Not implemented yet."]; Abort[];
-        ];
-
         { binEqns, sumEqns } =  BinomialSplit @ simpleEqns;
 
         dEquiv = Dispatch @ properEquivalences;
