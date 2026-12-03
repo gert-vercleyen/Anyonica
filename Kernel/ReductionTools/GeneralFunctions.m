@@ -236,19 +236,17 @@ PolynomialDegree::usage =
   "PolynomialDegree[ pol, vars ] returns the degree of the polynomial with all vars replaced by a single variable.\n" <>
   "PolynomialDegree[ pol, s ] equals PolynomialDegree[ pol, GetVariables[ pol, s ] ].";
 
-PolynomialDegree[ n_?NumericQ, _ ] =
-  0;
+PolynomialDegree[ n_?NumericQ, _ ] = 0;
 
-PolynomialDegree[ pol_, vars_ ] :=
-  Max[
-    Total /@
-    (
-      ArrayRules[ CoefficientList[ pol, vars ] ][[;; -2, 1]] - 1
-    )
+PolynomialDegree[ pol_, vars_List ] :=
+  Block[ { x },
+    Exponent[ pol/.Dispatch[Thread[vars->x]], x ]
   ];
 
 PolynomialDegree[ pol_, s_Symbol ] :=
-  PolynomialDegree[ pol, GetVariables[ pol, s ] ];
+  Block[ { x },
+    Exponent[ pol/.s[__]->x, x ]
+  ];
 
 
 PackageExport["BinomialSystemQ"]
