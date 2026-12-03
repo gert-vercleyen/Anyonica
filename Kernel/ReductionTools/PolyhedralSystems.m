@@ -1466,55 +1466,55 @@ SolvePentagonEquations;
 
 
 Options[SolveMultiplicityFreePentagonEquations] :=
-Options[SolvePentagonEquations];
+  Options[SolvePentagonEquations];
 
 
 SolveMultiplicityFreePentagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
-Module[ { procID, time, result, bases, z, simplify },
-  procID = ToString[Unique[]];
+  Module[ { procID, time, result, bases, z, simplify },
+    procID = ToString[Unique[]];
 
-  simplify =
-  Composition[
-    If[
-      OptionValue["ReducePowerSums"], PowerSumReduce, Identity
-    ],
-    If[
-      OptionValue["ReduceRoots"], 
-      SafeRootReduce,
-      Identity
-    ],
-    OptionValue["SimplifyIntermediateResultsBy"]
-  ];
-
-  printlog[ "SMFPE:init", { procID, ring, {opts} } ];
-
-  { time, result } =
-  AbsoluteTiming[
-
-    If[ (* Need special case for trivial ring to avoid errors *)
-      Rank[ring] == 1,
-      Return[ { { F[1,1,1,1,1,1] -> 1 } } ]
+    simplify =
+    Composition[
+      If[
+        OptionValue["ReducePowerSums"], PowerSumReduce, Identity
+      ],
+      If[
+        OptionValue["ReduceRoots"], 
+        SafeRootReduce,
+        Identity
+      ],
+      OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
-    bases = AddOptions[opts][PentagonGroebnerSystems][ ring, z ];
+    printlog[ "SMFPE:init", { procID, ring, {opts} } ];
 
-    printlog["SMFPE:solving_systems", { procID } ];
+    { time, result } =
+    AbsoluteTiming[
 
-    MapAt[
-      simplify,
-      Flatten[
-        AddOptions[opts][SolveGroebnerSystem][#,z]& /@
-        bases,
-        1
-      ],
-      { All, All, 2 }
-    ]
+      If[ (* Need special case for trivial ring to avoid errors *)
+        Rank[ring] == 1,
+        Return[ { { F[1,1,1,1,1,1] -> 1 } } ]
+      ];
+
+      bases = AddOptions[opts][PentagonGroebnerSystems][ ring, z ];
+
+      printlog["SMFPE:solving_systems", { procID } ];
+
+      MapAt[
+        simplify,
+        Flatten[
+          AddOptions[opts][SolveGroebnerSystem][#,z]& /@
+          bases,
+          1
+        ],
+        { All, All, 2 }
+      ]
+    ];
+
+    printlog["Gen:results", { procID, result, time } ];
+
+    result
   ];
-
-  printlog["Gen:results", { procID, result, time } ];
-
-  result
-];
 
 
 PackageExport["SolveHexagonEquations"]
