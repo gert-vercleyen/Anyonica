@@ -9,7 +9,10 @@ Package["Anyonica`"]
 ChangeProperty::badarg = 
 	"`1` should be a rule or a list of rules";
 
-ChangeProperty[ cat_FusionCategory, prop_ ] :=
+Options[ChangeProperty] := 
+	{ "SkipCheck" -> False, "PreEqualCheck" -> RootReduce };
+
+ChangeProperty[ cat_FusionCategory, prop_, ops:OptionsPattern[] ] :=
   Module[ {opts},
     opts = (* All defining properties of previous fusion cat *)
 		ReleaseHold @ Normal @ First[ List @@ cat ];
@@ -57,6 +60,9 @@ PivotalStructure::usage =
 PivotalStructure[ FusionCategory[data_]] :=
   data["PivotalStructure"];
 
+PivotalQ[ cat_FusionCategory ] := 
+	!MissingQ[ PivotalStructure @ cat ]
+
 
 PackageExport["AllPivotalStructures"]
 
@@ -67,7 +73,7 @@ AllPivotalStructures::usage =
 
 Options[AllPivotalStructures] :=
   {
-    "SimplifyBy" -> Identity
+    "SimplifyBy" -> RootReduce 
   };
 
 AllPivotalStructures[ cat_FusionCategory, opts:OptionsPattern[] ] :=
@@ -144,12 +150,19 @@ QuantumDimensions::usage =
   "QuantumDimensions[cat] returns a list of dimensions \!\(\*SuperscriptBox[\(Tr\), \(L\)]\)(a) of the simple objects "<>
   "of the fusion category cat";
 
+QuantumDimensions::nopivot = 
+	"The fusion category has no pivotal structure";
+
 QuantumDimensions[ cat_FusionCategory ] :=
-  With[{ d = CC[cat] },
-    Table[
-      \[ScriptD][a] -> \[ScriptP][a] / F[d[a],a,d[a],d[a],1,1], { a, Rank @ cat }
-    ]/.FSymbols[cat]/.PivotalStructure[cat]
-  ];
+	If[ 
+		PivotalQ @ cat,
+		With[{ d = CC[cat] },
+			Table[
+				\[ScriptD][a] -> \[ScriptP][a] / F[d[a],a,d[a],d[a],1,1], { a, Rank @ cat }
+			]/.FSymbols[cat]/.PivotalStructure[cat]
+		],
+		Message[QuantumDimensions::nopivot]; Return @ Missing[]
+	];
 
 PackageExport["RibbonQ"]
 
@@ -162,10 +175,43 @@ RibbonQ[ cat_FusionCategory ] :=
 PackageExport["SMatrix"]
 
 SMatrix::usage =
-  "SMatrix[cat] returns the S-matrix of the fusion category cat.";
+  "SMatrix[cat] returns the S-matrix of the fusion category cat if it is a ribbon category and $Failed otherwise.";
 
-SMatrix[ FusionCategory[data_] ] :=
-  data["SMatrix"];
+Options[SMatrix] = { "ForceCompute" -> False };
+
+SMatrix[ cat:FusionCategory[data_], ops:OptionsPattern[] ] :=
+	Module[ { sm = data["SMatrix"], fs, rs, invfs, ring, G, d, qds, r, sumInd },
+		Which[ 
+			!MissingQ[sm] && !OptionValue["ForceCompute"],    
+				Return @ sm,
+			!TrueQ[RibbonQ[cat]],  
+				$Failed,
+			True,
+			ring   = FusionRing @ cat;
+			r      = Rank @ ring;
+			fs     = FSymbols @ cat;
+			rs     = RSymbols @ cat;
+			invfs  = InverseFSymbols[ ring, G, fs ];
+			d      = CC[ring];
+			qds    = QuantumDimensions @ cat;
+
+			Table[ 
+				sumInd = 
+					Cases[ 
+						Range @ r, c_ /; 
+						MT[ring][[ a, d[b], c ]] != 0  
+				];
+				\[ScriptD][a] * \[ScriptD][b] *
+				Sum[ 
+					G[a,d[b],b,a,1,c] *
+					R[d[b],a,c] * R[a,d[b],c] *
+					F[a,d[b],b,a,c,1], 
+					{ c, sumInd }
+				]/.Dispatch[Join[fs,rs,qds,invfs]],
+				{ a, r }, { b, r }
+			]
+		]
+	];
 
 PackageExport["ModularQ"]
 
@@ -187,20 +233,24 @@ PackageExport["SphericalQ"]
 SphericalQ::usage =
   "SphericalQ[cat] returns True if cat is a sperical fusion category.";
 
-SphericalQ::nodims =
-  "The category has no quantum dimensions so can not be checked for sphericality.";
+SphericalQ::notpivotal =
+  "The category has no pivotal structure so can not be checked for sphericality.";
 
 SphericalQ[ cat_FusionCategory ] :=
-  With[ { dims = QuantumDimensions[cat] },
-    If[
-      MissingQ[ dims ],
-      Message[ SphericalQ::nodims ]; $Failed,
-      And @@ 
-			Table[ 
-				RootReduce[ \[ScriptD][ pair[[1]] ] == \[ScriptD][ pair[[2]] ] /. dims ], 
-				{ pair, conjugatePairs @ cat } 
+	If[ 
+		!PivotalQ[cat],
+		Message[SphericalQ::notpivotal]; $Failed,
+		With[ { dims = QuantumDimensions[cat] },
+			If[
+				MissingQ[ dims ],
+				Message[ SphericalQ::nodims ]; $Failed,
+				And @@ 
+				Table[ 
+					RootReduce[ \[ScriptD][ pair[[1]] ] == \[ScriptD][ pair[[2]] ] /. dims ], 
+					{ pair, conjugatePairs @ cat } 
+				]
 			]
-    ]
+		]
   ];
 
 conjugatePairs[ cat_ ] := 
@@ -219,68 +269,82 @@ CheckFusionRing[c1_,c2_] :=
 
 PackageExport["EquivalentFusionCategoriesQ"]
 
-Options[EquivalentFusionCategoriesQ] = 
+Options[EquivalentFusionCategoriesQ] := 
+	Union[Options[GaugeInvariants],
 	{ 
-		"PreEqualCheck" -> Identity,
+		"PreEqualCheck" -> RootReduce,
 		"UseFormalCode" -> True
-	};
+	}
+];
+
+EquivalentFusionCategoriesQ::braidedvsnonbraided = 
+	"Option \"IncludeOnly\" contains R-symbols but exactly one of the two categories "<>
+	"doesn't have R-symbols. Assuming they are inequivalent as (pivotal) braided fusion categories.";
+
+EquivalentFusionCategoriesQ::pivotalvsnonpivotal = 
+	"Option \"IncludeOnly\" contains P-symbols but exactly one of the two categories "<>
+	"doesn't have P-symbols. Assuming they are inequivalent as pivotal (braided) fusion categories.\n"<>
+	"Note that having no pivotal structure most likely means it isn't added yet";
 
 EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPattern[] ] :=
-Catch[
-	Module[{fra, invariants1, invariants2, qDims1, qDims2,fSymb1,fSymb2,rSymb1,rSymb2,rules1,rules2,test,eqQdims},
-	If[
-		OptionValue["UseFormalCode"],
-		CheckFormalCode[c1,c2];
-	];
+  Catch[
+    Module[{ check, ring, io, data, sol1, sol2, zerosOf, zeros, gi, vals2 },
+      If[ OptionValue["UseFormalCode"], CheckFormalCode[ c1, c2 ] ];
 
-	CheckFusionRing[c1,c2];
+      io    = OptionValue["IncludeOnly"];
+      check = OptionValue["PreEqualCheck"];
 
-	check = OptionValue["PreEqualCheck"];
+      CheckFusionRing[ c1, c2 ];
 
-	qDims1 = QuantumDimensions[c1]; qDims2 = QuantumDimensions[c2];
+      If[ 
+				MemberQ["RSymbols"] @ io && (BraidedQ[c1] =!= BraidedQ[c2]), 
+				Message[EquivalentFusionCategoriesQ::braidedvsnonbraided];
+				Throw @ False 
+			];
 
-	fra = FRA @ FusionRing @ c1;
+      If[ 
+				MemberQ["Psymbols"] @ io && (PivotalQ[c1] =!= PivotalQ[c2]), 
+				Message[EquivalentFusionCategoriesQ::pivotalvsnonpivotal];
+				Throw @ False 
+			];
 
-	eqQDims =
-		Catch[
-			Do[
-				If[ Check[PermuteSymbols[qDims1,a] == qDims2], Throw @ True ]
-				, { a, fra }
-			]; Throw @ False
-		];
-
-	If[ !eqQDims, Throw @ False ];
-
-	test = OptionValue["PreEqualCheck"];
-	invariants1 = FullInvariants[c1];
-	invariants2 = FullInvariants[c2];
+      ring  = FusionRing @ c2;
 
 
-	fSymb1 = FSymbols[c1]; fSymb2 = FSymbols[c2];
-	If[ 
-		BraidedQ[c1] && BraidedQ[c2],
-		rSymb1 = RSymbols[c1]; rSymb2 = RSymbols[c2],
-		rSymb1 = rSymb2 = {}
-	];
+			data[c_] := 
+				Join @@
+				Comap[ 
+					{ 
+						If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
+						If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ], 
+						If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ] 
+					}
+				] @ c;  
 
-		rules1 = Join[ fSymb1, rSymb1, qDims1 ]; rules2 = Dispatch[ Join[ fSymb2, rSymb2, qDims2 ] ];
+      zerosOf[ sol_ ] := Sort @ Keys @ Select[ sol, Last[#] === 0 & ];
 
-	Do[
-		If[
-			ConsistentQ[ 
-				Thread[ 
-					(invariants1/.Dispatch[PermuteSymbols[rules1,a]]) == (invariants2/.rules2) 
-				]/.{ False -> {False}, True -> {True} }, 
-				TrueQ @* test 
-			],  
-			Throw @ True 
-		]
-		, { a, fra }
-	];
+      (* Give the objects of c1 the labels of c2 *)
+      sol1  = PermuteSymbols[ data @ c1, WhichPermutation[ ring, FusionRing @ c1 ] ];
+      sol2  = data @ c2;
+      zeros = zerosOf @ sol2;
+      gi    = GaugeInvariants[ ring, "Zeros" -> zeros, "IncludeOnly" -> io ];
+      vals2 = check[ gi /. Dispatch[sol2] ];
 
-	Throw @ False
-	]
-];
+      Do[
+        With[{ s = PermuteSymbols[ sol1, a ] },
+          If[
+            zerosOf[s] === zeros && 
+						TrueQ[ check[ gi /. Dispatch[s] ] == vals2 ],
+            Throw @ True
+          ]
+        ],
+        { a, FRA @ ring }
+      ];
+
+      False
+    ]
+  ];
+
 
 GaugeInvariants::nonbraidedcat = 
   "Gauge invariants for braided category requested but category is not braided.\n"<>
@@ -335,7 +399,7 @@ FusionCategoryAutomorphisms[ cat_FusionCategory, u_, opts:OptionsPattern[] ] :=
 		reducedSystem }, 
 		ring = FusionRing @ cat; 
 		
-		If[ Rank @ ring === 1, Return @ { {1}, { u[1,1,1] -> 1 } } ];
+		If[ Rank @ ring === 1, Return @ {{ {1}, { u[1,1,1] -> 1 } }} ];
 
 		FRAuth = 
 			If[ 
@@ -422,7 +486,7 @@ Options[AutomorphismEquations] =
 AutomorphismEquations[ cat_, perm_, g_, opts:OptionsPattern[] ] := 
 	Module[{ring, permute, transform, symbols, symbolsValues, bq, pq },
 		bq = BraidedQ[cat] && MemberQ["Braided"] @ OptionValue["Type"];
-		pq = MemberQ["Pivotal"] @ OptionValue["Type"];
+		pq = PivotalQ[cat] && MemberQ["Pivotal"] @ OptionValue["Type"];
 
 		ring = FusionRing @ cat;
 		

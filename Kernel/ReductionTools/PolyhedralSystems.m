@@ -34,7 +34,7 @@ PentagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
     ,
     PentagonEquationsWithoutMultiplicity[ ring, opts ]
     ,
-    PentagonEquationsWithMultiplicity[ ring, opts ]
+    Print["Not implemented"]
   ];
 
 PackageExport["PE"]
@@ -154,7 +154,7 @@ DimF[regMats_] :=
 (*       │                                            │       *)
 (*       │                                            │       *)
 
-
+(*
 Options[PentagonEquationsWithMultiplicity] =
 { "Knowns" -> {} };
 
@@ -263,6 +263,7 @@ Module[
   delta[{\[Alpha], \[Gamma]}, {d, e}, {f, b}]
  }
 
+*)
 
 *)
 
@@ -280,10 +281,12 @@ Module[
 PackageExport["HexagonEquations"]
 
 HexagonEquations::usage =
-"HexagonEquations[ r ] returns the hexagon equations related to the fusion ring r.";
+  "HexagonEquations[ r ] returns the hexagon equations related to the fusion ring r.";
 (*The \"Knowns\" can be set to a list of rules of variables that are already known, e.g. a solution to the pentagon equations.";*)
 HexagonEquations::badformat =
-"The argument given to \"Knowns\", `1`, should be a list of rules.";
+  "The argument given to \"Knowns\", `1`, should be a list of rules.";
+HexagonEquations::noncomring = 
+  "Hexagon equations are not defined for a non-commutative fusion ring.";
 
 Options[HexagonEquations] =
 {
@@ -293,6 +296,8 @@ Options[HexagonEquations] =
 
 HexagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
 If[
+  !CommutativeQ[ring],
+  Message[HexagonEquations::noncomring]; $Failed,
   Mult[ring] === 1,
   HexagonEquationsWithoutMultiplicity[ ring, opts ],
   HexagonEquationsWithMultiplicity[ ring, opts ]
@@ -1040,11 +1045,9 @@ Module[{
       OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
-  preEqCheck =
-    OptionValue["PreEqualCheck"];
+  preEqCheck = OptionValue["PreEqualCheck"];
 
-  procID =
-    ToString[Unique[]];
+  procID = ToString[Unique[]];
 
   printlog[ "MFPGS:init", { procID, ring, var, {opts} } ];
 
@@ -1132,8 +1135,6 @@ Module[{
     ];
 
 
-
-
     (* TODO: it would be more optimal to use the invertibilityConstraints
        as assumptions *)
 
@@ -1205,14 +1206,17 @@ Module[{
 PackageExport["HexagonGroebnerSystems"]
 
 HexagonGroebnerSystems::usage =
-"HexagonGroebnerSystems[r,z] calculates Groebner bases for the hexagon equations of the fusion ring r, " <>
-"in remaining variable z.";
+  "HexagonGroebnerSystems[r,z] calculates Groebner bases for the hexagon equations of the fusion ring r, " <>
+  "in remaining variable z.";
+HexagonGroebnerSystems::noncomring = 
+  "HexagonGroebnerSystems only works for commutative fusion rings."
+
 (*Options include all options for solving the hexagon equations and all options for finding groebner bases.";*)
 
 Options[HexagonGroebnerSystems] :=
   Union[
     { "ReducePowerSums" -> False },
-    { "ReduceRoots" -> False },
+    { "ReduceRoots" -> True },
     Options[PrepareHexagonSolverInput],
     Options[ReduceByBinomials],
     Options[ReduceByLinearity],
@@ -1221,7 +1225,9 @@ Options[HexagonGroebnerSystems] :=
 
 HexagonGroebnerSystems[ ring_FusionRing?FusionRingQ, var_, opts:OptionsPattern[] ] :=
 Which[
-  Mult[ring] == 1,
+  !CommutativeQ[ring],
+  Message[HexagonGroebnerSystems::noncomring]; $Failed,
+  Mult[ring] == 1 ,
   MultiplicityFreeHexagonGroebnerSystems[ ring, var, opts ],
   True,
   Print["Not implemented yet"]
@@ -1374,53 +1380,59 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
 PackageExport["HGS"]
 
 HGS::usage =
-"Shorthand for HexagonGroebnerSystems.";
+  "Shorthand for HexagonGroebnerSystems.";
 
-HGS =
-HexagonGroebnerSystems;
+HGS = HexagonGroebnerSystems;
 
-Options[QuickSolve] = { "SimplifyBy" -> Identity };
+Options[QuickSolve] = { "SimplifyBy" -> RootReduce };
 
 QuickSolve[ system_, var_, opts:OptionsPattern[] ] :=
-With[{pols = system["Polynomials"] },
-  If[ CountVariables[ pols, var ] =!= 1, Return[system] ];
+  With[{pols = system["Polynomials"], simplify = OptionValue @ "SimplifyBy" },
+    If[ 
+      CountVariables[ pols, var ] =!= 1 || 
+      !SubsetQ[ 
+        GetVariables[ pols, var ],
+        GetVariables[system["Assumptions"], var ]
+      ], 
+      Return @ system 
+    ];
 
-  With[
-    {
-      simplestPol =
-      First @
-      Flatten @
-      MinimalBy[ pols, Exponent[ #, First @ GetVariables[ pols, var ] ]&, 1 ],
-      assumptions =
-      system["Assumptions"]
-    },
-    {
-      soln =
-      Cases[
-        OptionValue["SimplifyBy"]@
-        ToNumericRootIsolation @
-        SolveUsingReduce[
-          simplestPol == 0,
-          { var }
-        ],
-        sol_ /;
-        And[
-          TrueQ[ assumptions /. sol ],
-          MatchQ[ SafeRootReduce[ pols/.sol ], {0...} ]
-        ]
-      ]
-    },
-    Table[
-      Association @ {
-        "Polynomials" -> {},
-        "Assumptions" -> True,
-        "Rules" -> system["Rules"] /. s
+    With[
+      {
+        simplestPol =
+          First @
+          Flatten @
+          MinimalBy[ pols, Exponent[ #, First @ GetVariables[ pols, var ] ]&, 1 ],
+        assumptions =
+          system["Assumptions"]
       },
-      { s, soln }
+      {
+        soln =
+          Cases[
+            simplify @
+            ToNumericRootIsolation @
+            SolveUsingReduce[
+              simplestPol == 0,
+              GetVariables[ pols, var ]
+            ],
+            sol_ /;
+            And[
+              TrueQ[ Reduce @ simplify[ assumptions /. sol ] ],
+              MatchQ[ simplify @ SafeRootReduce[ pols/.sol ], {0 ...} ]
+            ]
+          ]
+      },
+      Table[
+        Association @ {
+          "Polynomials" -> {},
+          "Assumptions" -> True,
+          "Rules" -> system["Rules"] /. Dispatch[s]
+        },
+        { s, soln }
+      ]
     ]
-  ]
 
-];
+  ];
 
 (*
 +---------------------------------------------------------------------------+
@@ -1467,62 +1479,64 @@ SolvePentagonEquations;
 
 
 Options[SolveMultiplicityFreePentagonEquations] :=
-Options[SolvePentagonEquations];
+  Options[SolvePentagonEquations];
 
 
 SolveMultiplicityFreePentagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
-Module[ { procID, time, result, bases, z, simplify },
-  procID = ToString[Unique[]];
+  Module[ { procID, time, result, bases, z, simplify },
+    procID = ToString[Unique[]];
 
-  simplify =
-  Composition[
-    If[
-      OptionValue["ReducePowerSums"], PowerSumReduce, Identity
-    ],
-    If[
-      OptionValue["ReduceRoots"], 
-      SafeRootReduce,
-      Identity
-    ],
-    OptionValue["SimplifyIntermediateResultsBy"]
-  ];
-
-  printlog[ "SMFPE:init", { procID, ring, {opts} } ];
-
-  { time, result } =
-  AbsoluteTiming[
-
-    If[ (* Need special case for trivial ring to avoid errors *)
-      Rank[ring] == 1,
-      Return[ { { F[1,1,1,1,1,1] -> 1 } } ]
+    simplify =
+    Composition[
+      If[
+        OptionValue["ReducePowerSums"], PowerSumReduce, Identity
+      ],
+      If[
+        OptionValue["ReduceRoots"], 
+        SafeRootReduce,
+        Identity
+      ],
+      OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
-    bases = AddOptions[opts][PentagonGroebnerSystems][ ring, z ];
+    printlog[ "SMFPE:init", { procID, ring, {opts} } ];
 
-    printlog["SMFPE:solving_systems", { procID } ];
+    { time, result } =
+    AbsoluteTiming[
 
-    MapAt[
-      simplify,
-      Flatten[
-        AddOptions[opts][SolveGroebnerSystem][#,z]& /@
-        bases,
-        1
-      ],
-      { All, All, 2 }
-    ]
+      If[ (* Need special case for trivial ring to avoid errors *)
+        Rank[ring] == 1,
+        Return[ { { F[1,1,1,1,1,1] -> 1 } } ]
+      ];
+
+      bases = AddOptions[opts][PentagonGroebnerSystems][ ring, z ];
+
+      printlog["SMFPE:solving_systems", { procID } ];
+
+      MapAt[
+        simplify,
+        Flatten[
+          AddOptions[opts][SolveGroebnerSystem][#,z]& /@
+          bases,
+          1
+        ],
+        { All, All, 2 }
+      ]
+    ];
+
+    printlog["Gen:results", { procID, result, time } ];
+
+    result
   ];
-
-  printlog["Gen:results", { procID, result, time } ];
-
-  result
-];
 
 
 PackageExport["SolveHexagonEquations"]
 
 SolveHexagonEquations::usage =
-"SolveHexagonEquations[r] solves the hexagon equations for the fusion ring r.";
+  "SolveHexagonEquations[r] solves the hexagon equations for the fusion ring r.";
 (*"The option \"Knowns\" can be set to a list of rules of variables that are already known, e.g. a solution to the pentagon equations.";*)
+SolveHexagonEquations::noncomring = 
+  "SolveHexagonEquations only works for commutative rings.";
 
 Options[SolveHexagonEquations] :=
   Union[
@@ -1532,10 +1546,12 @@ Options[SolveHexagonEquations] :=
 
 SolveHexagonEquations[ ring_FusionRing?FusionRingQ, z_Symbol, opts:OptionsPattern[] ] :=
 Which[
+  !CommutativeQ[ring],
+  Message[SolveHexagonEquations::noncomring]; $Failed,
   Mult[ring] == 1,
   SolveMultiplicityFreeHexagonEquations[ ring, z, opts ],
   True,
-  Print["Can't solve cases with multiplicity yet"]
+  Print["Not implemented"]
 ];
 
 SolveHexagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=

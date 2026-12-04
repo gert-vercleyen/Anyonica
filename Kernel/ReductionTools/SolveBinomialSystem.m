@@ -305,7 +305,7 @@ SolveNonSingularBinomialSystem[ preEqns_List, vars_List, param_, opts:OptionsPat
     {
       simplify, newInvertibleMats, newPolConstraints, newEqns, newVars, revertVars, constraints, preSolutions,
       gaugeMat, polConstraints, symmetries, invertibleMats, preEqCheck, symbol, eqnList, procID,
-      internalParam, result, absTime, invalidPos, reducedSystem, semiLinearSystem
+      internalParam, result, absTime, invalidPos, semiLinearSystem
     },
     polConstraints = OptionValue["PolynomialConstraints"];
     symmetries = OptionValue["Symmetries"];

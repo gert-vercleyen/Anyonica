@@ -18,7 +18,7 @@ FusionCategories::usage =
 PackageExport["FusionCategory"]
 
 FusionCategory::usage =
-  "FusionCategory[ \"GrothendieckRing\" -> r, \"FSymbols\" -> fSymbols, opts ] initializes a fusion category with fusion ring r and F-symbols fSymbols. Extra options include \"RSymbols\"-> rSymbols to initialize a braided fusion category, \"PreEqualCheck\" -> f to apply a function f to both sides of each pentagon equation before checking equality.";
+  "FusionCategory[ \"FusionRing\" -> r, \"FSymbols\" -> fSymbols, opts ] initializes a fusion category with fusion ring r and F-symbols fSymbols. Extra options include \"RSymbols\"-> rSymbols to initialize a braided fusion category, \"PreEqualCheck\" -> f to apply a function f to both sides of each pentagon equation before checking equality.";
 FusionCategory::nofusionring =
   "No fusion ring is provided so no category could be initialized";
 FusionCategory::nofsymbols =
@@ -52,7 +52,7 @@ Options[ FusionCategory ] =
     "SMatrix"                 -> Missing[],
     "Modular"                 -> Missing[],
     "Names"                   -> Missing[],
-    "PreEqualCheck"           -> Identity,
+    "PreEqualCheck"           -> RootReduce,
     "ReplaceRingByKnownRing"  -> False,
     "SkipCheck"               -> False
   };
@@ -65,7 +65,10 @@ Options[ InitializeFusionCategory ] :=
 
 InitializeFusionCategory[ ops:OptionsPattern[] ] :=
   Module[
-    { ring, fSymbols, rSymbols, preEqualCheck, skipCheck, pivStruct, twists, sMat, modular },
+    { ring, fSymbols, rSymbols, preEqualCheck, skipCheck, 
+      pivStruct, twists, sMat, modular, perm,
+      knownRing
+    },
     ring          = OptionValue[ "FusionRing" ];
     fSymbols      = OptionValue[ "FSymbols" ];
     rSymbols      = OptionValue[ "RSymbols" ];
@@ -88,9 +91,9 @@ InitializeFusionCategory[ ops:OptionsPattern[] ] :=
 
       If[ MissingQ @ knownRing, Message[FusionCategory::unknownring]; Abort[] ];
 
-      perm = WhichPermutation[ ring, knownring ];
+      perm = WhichPermutation[ knownRing, ring ];
 
-      ring = Hold[ PermutedRing[ equivRing, FRBC[#] ]&][ FC @ knownRing ]
+      ring = Hold[ PermutedRing[ FRBC[#], perm ]&][ FC @ knownRing ]
     ];
 
     Association[
@@ -166,7 +169,7 @@ CheckPentagonEquations::notimplementedyet =
 
 Options[CheckPentagonEquations] = 
 	{
-		"PreEqualCheck" -> Identity
+		"PreEqualCheck" -> RootReduce
 	};
 
 
@@ -287,7 +290,7 @@ CheckHexagonEquations::notimplementedyet =
 
 Options[CheckHexagonEquations] = 
   {
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce 
   };
 
 CheckHexagonEquations[ ring_, fSymbols_, rSymbols_, opts:OptionsPattern[] ] := 
@@ -394,12 +397,14 @@ Options[CheckPivotalEquations] =
 
 CheckPivotalEquations[ ring_, fSymbols_, pSymbols_, opts:OptionsPattern[] ] := 
   Module[{ r, p, d, sF, rhs, check, a, b, c },
-    If[ First @ Values @ pSymbols =!= 1, Return @ False ];
-
     r = Rank @ ring;
     d = CC[ring];
     p = \[ScriptP];
+
     check = OptionValue["PreEqualCheck"];
+
+    If[ check[p[1]/.pSymbols] =!= 1, Return @ { False, p[1] == 1 } ];
+
     sF =
       SparseArray[
         MapAt[ List @@ #&, fSymbols, {All,1} ],
@@ -440,13 +445,7 @@ CheckPivotalEquations[ ring_, fSymbols_, pSymbols_, opts:OptionsPattern[] ] :=
 *)
 
 FusionCategory /: FusionRing[ FusionCategory[data_] ] :=
-  With[ { r = data["FusionRing"] },
-    If[
-      Head[r] === Hold[FRBC],
-      ReleaseHold[r],
-      r
-    ]
-  ];
+  ReleaseHold[data["FusionRing"]];
 
 (* List of functions to inherit *)
 InheritedFCFunctionsFromFRList =
@@ -517,21 +516,6 @@ UnitaryQ::usage =
 FusionCategory /: UnitaryQ[ FusionCategory[data_] ] :=
   data["Unitary"];
 
-
-(* Import the FusionRingList *)
-currentDirectory =
-	Directory[];
-
-importDirectory =
-	Quiet[
-		Check[
-      SetDirectory @ DirectoryName @ $InputFileName,    (* If not using notebook interface *)
-		  SetDirectory @ NotebookDirectory[]
-    ], 
-    SetDirectory::fstr   (* If using notebook interface *)
-	];
-
-
 PackageExport["FusionCategoryByCode"]
 
 FusionCategoryByCode::usage =
@@ -547,9 +531,6 @@ FCBC::usage =
 	"Shorthand for FusionCategoryByCode.";
 
 PackageScope["FCBCData"]
-
-FCBCData =
-	OptimizedImport[ "FusionCategoryAssociation", importDirectory ];
 
 FusionCategoryByCode[ tuple_List ] :=
 	Switch[ Length @ tuple, 
@@ -572,16 +553,7 @@ PackageExport["FCL"]
 FCL::usage =
 	"Shorthand for FusionCategoryList.";
 
-FCL =
-	FusionCategoryList =
-    OptimizedImport[ "FusionCategoryList", importDirectory ];
-
-SetDirectory @
-	currentDirectory;
-
-
 PackageExport["FusionCategories"]
-
 
 FusionCategories::usage =
   "FusionCategories[ring] returns all stored fusion categories with ring as Grothendieck ring.";

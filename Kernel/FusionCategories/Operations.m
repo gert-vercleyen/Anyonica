@@ -7,11 +7,25 @@ Package["Anyonica`"]
 
 
 FusionCategory /: ApplyGaugeTransform[ cat_FusionCategory, gaugeVals_, s_ ] :=
-  With[{ opts = Normal @ First @ ( List @@ cat ), p = PivotalStructure @ cat, d = CC[cat] },
+  With[{ 
+    opts = Normal @ First @ ( List @@ cat ), 
+    p = PivotalStructure @ cat, 
+    d = CC[cat],
+    r = FusionRing @ cat
+    },
     AddOptions[opts][FusionCategory][
       "FSymbols" -> ApplyGaugeTransform[ FSymbols @ cat, gaugeVals, s ],
       "RSymbols" -> If[ BraidedQ[cat], ApplyGaugeTransform[ RSymbols @ cat, gaugeVals, s ], Missing["NonBraidedCategory"] ],
-      "PivotalStructure" -> Table[ p[[a]] s[a,d[a],1]/s[d[a],a,1] /. gaugeVals, {a,Rank[cat]} ],
+      "PivotalStructure" -> 
+        If[ 
+          MissingQ[p], 
+          p,
+          Table[ 
+            \[ScriptP][a] -> 
+              (GaugeTransform[r,s][\[ScriptP][a]] /. p /. gaugeVals), 
+            {a,Rank[cat]}
+          ]
+        ],
       "SkipCheck" -> True
     ]
   ];
@@ -27,18 +41,20 @@ Options[TensorProduct] =
   Join[
     Options[FusionCategory],
     Options[FusionRing],
-    { "SimplifyBy" -> Identity }
+    { "SimplifyBy" -> RootReduce }
   ];
 
 Protect[TensorProduct];
 
 FusionCategory /: TensorProduct[ cat1: FusionCategory[_], cat2: FusionCategory[_], opts:OptionsPattern[] ] :=
-  Module[ { a, sF1, sF2, sR1, sR2, r1, r2, fSymbols, rSymbols, pivStruct, simplify, twists, modQ, sMat },
+  Module[ { a, sF1, sF2, sR1, sR2, r1, r2, fSymbols, rSymbols, pivStruct, simplify, twists, modQ, sMat,
+    zerotoa, atozero },
     simplify =
       OptionValue["SimplifyBy"];
 
     r1 = Rank[cat1];
     r2 = Rank[cat2];
+    newrank = r1*r2;
 
     (* Describing F-symbols using sparse matrix and coming back will remove the non-trivial 0's 
        Therefore we substitute those for a dummy variable a, which we substitute back for 0 at
@@ -61,7 +77,10 @@ FusionCategory /: TensorProduct[ cat1: FusionCategory[_], cat2: FusionCategory[_
       sR1      = SparseArray[ RSymbols[cat1] /. R -> List, { r1, r1, r1 } ];
       sR2      = SparseArray[ RSymbols[cat2] /. R -> List, { r2, r2, r2 } ];
       rSymbols = simplify @ MapAt[ Apply[R], Most @ ArrayRules @ KroneckerProduct[ sR1, sR2 ], { All, 1 } ];
-      twists   = Flatten @ KroneckerProduct[ Values @ Twists @ cat1, Values @ Twists @ cat2 ];
+      twists   = Thread[ 
+                  Array[ \[ScriptT], newrank ] ->  
+                  Flatten @ KroneckerProduct[ Values @ Twists @ cat1, Values @ Twists @ cat2 ] 
+                ];
       modQ     = TrueQ[ ModularQ[cat1] && ModularQ[cat2] ];
       sMat     = KroneckerProduct[ SMatrix[cat1], SMatrix[cat2] ]
       ,
@@ -100,12 +119,12 @@ PermutedFusionCategory::usage =
 Options[PermutedFusionCategory] := 
   { 
     "SkipCheck" -> True,
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce
   }
 
 (*TODO: include dims ... *)
 PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
-  Module[ { pVec, permuteSymbols, permutedRing, sMat },
+  Module[ { pVec, permutedRing, sMat, twists },
     pVec =
       Permute[ Range @ Length @ perm, PermutationCycles @ perm ];
 
@@ -114,23 +133,32 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
       Return @ cat
     ];
 
-    permuteSymbols =
-      Sort @ MapAt[ ReplaceAll[ i_Integer :> pVec[[i]] ] , #, { All, 1 } ]&;
-
     permutedRing = 
       PermutedRing[ FusionRing @ cat, perm ];
 
-    sMat = 
-      If[ ModularQ @ cat, SMatrix[cat][[ perm, perm ]], SMatrix @ cat ];
+    sMat =
+      With[ { s = data["SMatrix"]},
+        If[ 
+          MatrixQ @ s, 
+          s[[ perm, perm ]], 
+          s
+        ]
+      ];
     
     twists = 
-      If[ BraidedQ[cat] && SphericalQ[cat], permuteSymbols @ Twists @ cat, Twists @ cat ];   
+      With[ { tw = Twists @ cat },
+        If[ 
+          MissingQ @ tw,
+          tw,
+          PermuteSymbols[ tw, pVec ]
+        ]
+      ];   
 
     AddOptions[ Normal @ data ][FusionCategory][
       "FusionRing"        -> permutedRing,
-      "FSymbols"          -> permuteSymbols @ FSymbols @ cat,
-      "RSymbols"          -> If[ BraidedQ[cat], permuteSymbols @ RSymbols @ cat, RSymbols[cat] ],
-      "PivotalStructure"  -> permuteSymbols @ PivotalStructure @ cat,
+      "FSymbols"          -> PermuteSymbols[ FSymbols @ cat, pVec ],
+      "RSymbols"          -> If[ BraidedQ[cat], PermuteSymbols[ RSymbols @ cat, pVec ], RSymbols[cat] ],
+      "PivotalStructure"  -> PermuteSymbols[ PivotalStructure @ cat, pVec ],
       "Twists"            -> twists,
       "SMatrix"           -> sMat,
       "FormalParameters"  -> FormalCode @ cat,

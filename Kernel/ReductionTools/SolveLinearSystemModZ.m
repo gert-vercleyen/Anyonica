@@ -20,7 +20,7 @@ SolveModZSpace::nonintegermatrix =
 Options[ SolveModZSpace ] =
   {
     "OrthogonalTo" -> None,
-    "SimplifyBy"   -> Identity,
+    "SimplifyBy"   -> RootReduce,
     "IntegerCheck" -> IntegerQ
   };
 
@@ -153,7 +153,7 @@ FirstZeroRowPos[ mat_?MatrixQ ] :=
     },
     First @
     FirstPosition[
-      mat,
+      Normal @ mat,
       Table[ 0, nCols ],
       { nRows + 1 }
     ]
@@ -679,7 +679,7 @@ Options[ReduceSemiLinModZ] :=
     Options[ConsistentQ];
 
 ReduceSemiLinModZ[ mat_, rhs_, s_, opts:OptionsPattern[]  ] := 
-  Module[{ uInv, upperTriang, leftHandSides, rightHandSides },
+  Module[{ uInv, upperTriang, leftHandSides, rightHandSides, expRHS, r, consistent },
     
     { uInv, upperTriang  } =
       Normal @ SparseHermiteDecomposition[mat];

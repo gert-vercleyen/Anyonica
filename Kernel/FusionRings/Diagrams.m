@@ -39,39 +39,35 @@ LeftTreeDiagram[ labels_ ] :=
     ];
 
     vPoints =
-    RotationTransform[ -Pi/4 ] /@
-    Table[
-      { i, i },
-      { i, 0, level }
-    ];
+      RotationTransform[ -Pi/4 ] /@
+      Table[
+        { i, i },
+        { i, 0, level }
+      ];
 
-    hLine =
-    Line[ { vPoints[[1]], hPoints[[-2]], hPoints[[-1]] } ];
+    hLine = Line[ { vPoints[[1]], hPoints[[-2]], hPoints[[-1]] } ];
 
-    vLines =
-    Line[ Transpose[ { hPoints[[;;-2]], vPoints[[2;;]] } ] ];
+    vLines = Line[ Transpose[ { hPoints[[;;-2]], vPoints[[2;;]] } ] ];
 
-    vLabelOffset =
-    ConstantArray[ { 0, .25 }, level + 1 ];
+    vLabelOffset = ConstantArray[ { 0, .25 }, level + 1 ];
 
-    hLabelOffset =
-    ConstantArray[ { Sqrt[2]/8 , -3Sqrt[2]/8 }, level - 1  ];
+    hLabelOffset = ConstantArray[ { Sqrt[2]/8 , -3Sqrt[2]/8 }, level - 1  ];
 
     labelCoordinates =
-    Join[
-      vPoints + vLabelOffset,
-      hPoints[[;;-3]] + hLabelOffset,
-      { hPoints[[-1]] + { 0, -.25 } }
-    ];
+      Join[
+        vPoints + vLabelOffset,
+        hPoints[[;;-3]] + hLabelOffset,
+        { hPoints[[-1]] + { 0, -.25 } }
+      ];
 
     insets =
-    MapThread[
-      Inset,
-      {
-        labels,
-        labelCoordinates
-      }
-    ];
+      MapThread[
+        Inset,
+        {
+          labels,
+          labelCoordinates
+        }
+      ];
 
     Graphics[
       {
@@ -172,10 +168,24 @@ LeftOrderedFusionTrees::usage =
   "horizontal labels of the fusion tree (input anyons) and the last n labels denote the diagonal labels "<>
   "(fusion outcomes) from top to bottom.";
 
-LeftOrderedFusionTrees[ ring_FusionRing, level_ ] :=
-  coupleLeftTree /@
-  allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ];
+LeftOrderedFusionTrees::levelissue = 
+  "The level `1` should be at least 1.";
 
+LeftOrderedFusionTrees[ ring_FusionRing, level_Integer ] :=
+  Which[ 
+    level < 1
+    ,
+    Message[LeftOrderedFusionTrees::levelissue, level]; $Failed
+    ,
+    level == 1
+    ,
+    NZSC @ ring
+    ,
+    True
+    ,
+    coupleLeftTree /@
+    allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ]
+  ];
 
 PackageExport["RightOrderedFusionTrees"]
 
@@ -185,9 +195,24 @@ RightOrderedFusionTrees::usage =
   "labels of the fusion tree (input anyons) and the last n labels denote the diagonal labels (fusion outcomes) from "<>
   "top to bottom.";
 
+RightOrderedFusionTrees::levelissue = 
+  "The level `1` should be at least 1.";
+
 RightOrderedFusionTrees[ ring_FusionRing?FusionRingQ, level_ ] :=
-  coupleRightTree /@
-  allChains[ validTwoLevelRightTreeQ, NZSC[ ring ], level ];
+  Which[ 
+    level < 1
+    ,
+    Message[RightOrderedFusionTrees::levelissue, level]; $Failed
+    ,
+    level == 1
+    ,
+    NZSC @ ring
+    ,
+    True
+    ,
+    coupleRightTree /@
+    allChains[ validTwoLevelRightTreeQ, NZSC[ ring ], level ]
+  ];
 
 
 (* allChains builds a list of all possible chains of length <level> \
@@ -201,7 +226,8 @@ allChains[ matchq_ , obj_, level_] :=
       Reap[
         sowChains[ matchq, obj, level, List /@ obj ];
       ][[2]],
-      2] /. {{x__}} :> {x}
+      2
+    ]
   ];
 
 (* Basic recursive building block of allChains *)
@@ -257,8 +283,8 @@ edgeLabels - a list of combinations of internal edge labels corresponding to the
 PackageExport["LeftHandedBasis"]
 
 LeftHandedBasis::usage = 
-"LeftHandedBasis[ cat, nAnyons, a] returns a list of lists of internal edge labels corresponding to the possible left handed basis trees for a given number nAnyons of total anyons each of type a from modular fusion category cat.  Each sublist is ordered from bottom to top and assumes vacuum 
-total charge, so that each of the sublists will have 1 as the first element.";
+  "LeftHandedBasis[ cat, nAnyons, a] returns a list of lists of internal edge labels corresponding to the possible left handed basis trees for a given number nAnyons of total anyons each of type a from a unitary modular fusion category cat.  Each sublist is ordered from bottom to top and assumes vacuum 
+  total charge, so that each of the sublists will have 1 as the first element.";
 
 LeftHandedBasis::categorynotmodular =
   "The fusion category `1` is not modular";
@@ -268,10 +294,12 @@ LeftHandedBasis::anyontypeabelian =
   "The anyontype `1` is abelian, only non-abelian anyons can be used for computation";
 LeftHandedBasis::incorrectnumberofanyons =
   "nAnyons `1` is not sufficient, need 3 or more anyons for a qubit";
+  ""
 
-LeftHandedBasis[cat_FusionCategory,nAnyons_, a_]:=
-  Module[{basisList, ring},
+LeftHandedBasis[cat_FusionCategory,nAnyons_Integer, a_]:=
+  Module[{validStructConst, ring},
   (*Check validity of various inputs*)
+
     If[
       !ModularQ[cat],
        Message[ LeftHandedBasis::categorynotmodular, cat];
@@ -344,8 +372,8 @@ ValidBraidNumQ[ nBraid_, nAnyons_ ] :=
   
 (* a is the type of the anyon *)
 
-BraidMatrix[ cat_, nAnyons_, a_, nBraid_ ] :=
-  Module[{ edgeLabels, R, F,dim,relevantLabels,mLP,aMiddle, nonZeroCoeff, zeroMatrixCoeffQ,matCoeff },
+BraidMatrix[ cat_, nAnyons_Integer, a_, nBraid_Integer ] :=
+  Module[{ edgeLabels, R, F,dim,relevantLabels,mLP,aMiddle, nonZeroCoeff, zeroMatrixCoeffQ, matCoeff },
 
     (* Check validity of various inputs *)
     If[
@@ -369,6 +397,7 @@ BraidMatrix[ cat_, nAnyons_, a_, nBraid_ ] :=
     ];
 
     F = FSymbols @ cat;
+    invF = InverseFSymbols[ FusionRing @ cat, \[ScriptCapitalG], F ];
 
     (*Number of basis vectors is the length of the edgeLabels list*)
     dim = Length @ edgeLabels;
@@ -396,9 +425,9 @@ BraidMatrix[ cat_, nAnyons_, a_, nBraid_ ] :=
       Sum[
         \[ScriptCapitalF][ a1, a, a, a3, a2, x ]*
         \[ScriptCapitalR][ a, a, x ] *
-        Conjugate[ \[ScriptCapitalF][ a1, a, a, a3, aMid, x ] ],
+        \[ScriptCapitalG][ a1, a, a, a3, x, aMid ],
         { x, Rank[cat] }
-      ]/.F/.R/.\[ScriptCapitalF][__]->0;
+      ]/.F/.R/.invF/.(\[ScriptCapitalF][__]|\[ScriptCapitalG])->0;
 
     zeroMatrixCoeffQ[ p_, q_ ] := (* different tree obtained at other positions than mLP *)
       Delete[mLP] @ edgeLabels[[p]] =!= Delete[mLP] @ edgeLabels[[q]];

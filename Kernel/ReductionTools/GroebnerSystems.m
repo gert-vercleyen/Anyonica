@@ -6,7 +6,6 @@
 Package["Anyonica`"]
 
 
-
 PackageExport["ParallelGroebnerBasis"]
 
 ParallelGroebnerBasis::usage =
@@ -66,70 +65,70 @@ IncrementalGroebnerBasis::usage =
 "IncrementalGroebnerBasis[pols,vars] calculates Groebner basis by incrementally taking subsets of pols.";
 
 Options[IncrementalGroebnerBasis] :=
-Join[
-  {
-    "SimplifyIntermediateResultsBy" -> RootReduce,
-    "ReduceRoots" -> False,
-    "ReducePowerSums" -> False,
-    "Cutoff" -> .2,
-    "Parallel" -> False,
-    "GroebnerWeightFunction" -> PolynomialDegree
-  },
-  Options[GroebnerBasis]
-];
+  Join[
+    {
+      "SimplifyIntermediateResultsBy" -> RootReduce,
+      "ReduceRoots" -> True,
+      "ReducePowerSums" -> False,
+      "Cutoff" -> .2,
+      "Parallel" -> False,
+      "GroebnerWeightFunction" -> PolynomialDegree
+    },
+    Options[GroebnerBasis]
+  ];
 
 IncrementalGroebnerBasis[ pols_, vars_, opts : OptionsPattern[] ] :=
 Module[
   { cutoff, weight, ReduceSystem, Slice, RecursiveGroebner, parallelQ, Groebner,simplify },
-  cutoff  = OptionValue["Cutoff"];
-  weight = OptionValue["GroebnerWeightFunction"];
+  cutoff    = OptionValue["Cutoff"];
+  weight    = OptionValue["GroebnerWeightFunction"];
   parallelQ = OptionValue["Parallel"];
 
   simplify =
-  Composition[
-    OptionValue["SimplifyIntermediateResultsBy"],
-    If[
-      OptionValue["ReduceRoots"] && MemberQ[ pols, _Root, Infinity ],
-      SafeRootReduce,
-      Identity
-    ],
-    If[
-      OptionValue["ReducePowerSums"],
-      PowerSumReduce,
-      Identity
-    ]
-  ];
+    Composition[
+      OptionValue["SimplifyIntermediateResultsBy"],
+      If[
+        OptionValue["ReduceRoots"] && MemberQ[ pols, _Root, Infinity ],
+        SafeRootReduce,
+        Identity
+      ],
+      If[
+        OptionValue["ReducePowerSums"],
+        PowerSumReduce,
+        Identity
+      ]
+    ];
 
   Slice[ sys_, gb_ ] :=
-  Join[
-    gb,
-    sys[[ ;; Ceiling[ Length[sys] * cutoff ] ]]
-  ];
+    Join[
+      gb,
+      sys[[ ;; Ceiling[ Length[sys] * cutoff ] ]]
+    ];
 
   Groebner =
-  If[
-    parallelQ,
-    ParallelGroebnerBasis,
-    GroebnerBasis
-  ];
+    If[
+      parallelQ,
+      ParallelGroebnerBasis,
+      GroebnerBasis
+    ];
 
   ReduceSystem[ sys_, gb_ ] :=
     SortBy[ #, Function[ pol, weight[ pol, vars ] ] ] & @
     DeleteDuplicates @
     DeleteCases[0] @
     Map[
-      simplify[ PolynomialReduce[ #, gb, vars ][[2]] ]&,
+      simplify[ AddOptions[opts][PolynomialReduce][ #, gb, vars ][[2]] ]&,
       sys
     ];
 
   RecursiveGroebner[ sys_, gb_ ] :=
-  If[
-    sys === {},
-    gb,
-    With[{ newGB = simplify /@ AddOptions[ opts ][ Groebner ][ Slice[ sys, gb ], vars ] },
-      RecursiveGroebner[ ReduceSystem[ sys, newGB ], newGB ]
-    ]
-  ];
+    If[
+      sys === {},
+      gb,
+      With[{ newGB = simplify /@ AddOptions[ opts ][ Groebner ][ Slice[ sys, gb ], vars ] },
+        RecursiveGroebner[ ReduceSystem[ sys, newGB ], newGB ]
+      ]
+    ];
 
   RecursiveGroebner[ simplify /@ pols, { } ]
 ];
@@ -137,43 +136,127 @@ Module[
 PackageExport["IGB"]
 
 IGB::usage =
-"Shorthand for IncrementalGroebnerBasis.";
+  "Shorthand for IncrementalGroebnerBasis.";
 
-IGB =
-  IncrementalGroebnerBasis;
+IGB = IncrementalGroebnerBasis;
 
 
 PackageScope["SolveGroebnerSystem"]
 
 (* Construct solutions to the systems returned by the various GroebnerSystems functions *)
 SolveGroebnerSystem[ system_Association, s_ ] :=
-  With[{
-    groebnerBasis = system["GroebnerBasis"],
-    assumptions   = system["Assumptions"],
-    rules         = system["Rules"]
+  Module[{
+    basis = system["GroebnerBasis"],
+    assumptions   = Replace[ system["Assumptions"], None -> True ],
+    rules         = system["Rules"],
+    solutions
     },
-    Which[
-      groebnerBasis === { 1 }
-      ,
-      { },
-      groebnerBasis === { }
-      ,
-      If[ (assumptions/.rules) === False, { }, { rules } ]
-      ,
-      True
-      ,
-      With[{
-        solutions =
-          ToNumericRootIsolation @ (* Fix Root expressions with 1 as last arg *)
-          Cases[
-            SolveUsingReduce[
-              Thread[ groebnerBasis == 0 ],
-              GetVariables[ groebnerBasis, s ]
-            ],
-            sol_ /; TrueQ[ assumptions/.sol ]
-          ]
-        },
-        ( rules /. Dispatch[#] ) & /@ solutions
+    If[ basis === {1} || assumptions === False, Return @ { } ];
+    solutions = 
+      If[ 
+        basis === {},
+        { { } },
+        ToNumericRootIsolation @ 
+        SolveUsingReduce[
+          Thread[ basis == 0 ],
+          GetVariables[ basis, s ]
+        ]
+      ];
+      Join @@ 
+      Map[
+        RestrictFamily[ 
+          Quiet[rules /. Dispatch[#]],
+          assumptions /. Dispatch[#],
+          s
+        ]&,
+        solutions
       ]
-    ]
+  ];
+
+PackageScope["RestrictFamily"]
+
+RestrictFamily[ rules_, condition_, s_ ] :=
+  Module[{ params, domain, reduced, branches, rulesFor },
+
+    domain = condition /. rules;
+
+    If[ domain === False, Return @ {} ];
+
+    If[ domain === True, Return @ {rules} ];
+
+    params = GetVariables[ Values @ rules, s ];
+    
+    reduced = 
+      If[ 
+        params === {},
+        domain,
+        Reduce[ 
+          domain,
+          params,
+          Complexes,
+          Backsubstitution -> True
+        ]
+      ];
+
+    If[ reduced === False, Return @ {} ];
+
+    If[ 
+      !FreeQ[reduced,_Reduce] || reduced === $Failed, 
+      reduced = domain 
+    ];
+
+    reduced = LogicalExpand[reduced];
+
+    branches = 
+      If[ 
+        Head[reduced] === Or,
+        List @@ reduced,
+        {reduced}
+      ];
+
+    rulesFor[branch_] := 
+      Module[{terms, bindings, substitution, residual },
+        If[ 
+          rules === { }, 
+          Return @ 
+          ConditionalExpression[ { }, branch ] 
+        ];
+
+        terms = 
+          If[ 
+            Head[branch] === And,
+            List @@ branch,
+            {branch}
+          ];
+
+        bindings = 
+          Cases[ 
+            terms,
+            HoldPattern[ lhs_ == rhs_ ] :>
+            Which[
+              MemberQ[ params, lhs ], lhs -> rhs,
+              MemberQ[ params, rhs ], rhs -> lhs,
+              True, Nothing
+            ]
+          ];
+
+        substitution = 
+          Thread[ 
+            params -> 
+            FixedPoint[ 
+              ReplaceAll[bindings], 
+              params, 
+              Length @ bindings
+            ]
+          ];
+
+        residual = branch /. substitution;
+
+        MapAt[ 
+          ConditionalExpression[ # /. substitution, residual ]&,
+          rules,
+          {All,2}
+        ]
+      ];
+      rulesFor /@ branches
   ];

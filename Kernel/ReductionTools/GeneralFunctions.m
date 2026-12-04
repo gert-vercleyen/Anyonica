@@ -41,10 +41,9 @@ MonomialQ::usage =
   "MonomialQ[rat] returns true if the rational function rat has monomial denominator and numerator.";
 
 MonomialQ[ pol_ ] :=
-  With[ {
-    newPol = Cancel[Together[pol]] /. Power[ _, i_ ] /; i < 0 -> 1
-    },
-    Length[ MonomialList[ newPol ] ] === 1
+  With[ { newPol = Cancel @ Together @ pol },
+    Length @ MonomialList @ Numerator   @ newPol === 1 &&
+    Length @ MonomialList @ Denominator @ newPol === 1 
   ];
 
 MonomialPolynomialQ[ p_ ] := Length @ MonomialList[p] === 1; 
@@ -108,7 +107,7 @@ ToProperBinomialEquation::notbineqn =
   "Equation `1` is not a binomial equation.";
 
 Options[ToProperBinomialEquation] =
-  { "SimplifyBy" -> Identity };
+  { "SimplifyBy" -> RootReduce };
 
 SetAttributes[ ToProperBinomialEquation, Listable ];
 
@@ -143,7 +142,7 @@ PackageExport["ToStandardPolynomial"]
 
 
 Options[ToStandardPolynomial] =
-  { "SimplifyBy" -> Identity };
+  { "SimplifyBy" -> RootReduce };
 
 ToStandardPolynomial[ pol_, opts:OptionsPattern[] ] :=
   With[{ poly =  OptionValue["SimplifyBy"] @ RemoveFractions @ pol },
@@ -221,7 +220,7 @@ PackageScope["ToReducedPolynomial"]
 
 Options[ToReducedPolynomial] =
   {
-    "SimplifyBy" -> Identity
+    "SimplifyBy" -> RootReduce 
   };
 
 SetAttributes[ ToReducedPolynomial, Listable ]
@@ -237,19 +236,17 @@ PolynomialDegree::usage =
   "PolynomialDegree[ pol, vars ] returns the degree of the polynomial with all vars replaced by a single variable.\n" <>
   "PolynomialDegree[ pol, s ] equals PolynomialDegree[ pol, GetVariables[ pol, s ] ].";
 
-PolynomialDegree[ n_?NumericQ, _ ] =
-  0;
+PolynomialDegree[ n_?NumericQ, _ ] = 0;
 
-PolynomialDegree[ pol_, vars_ ] :=
-  Max[
-    Total /@
-    (
-      ArrayRules[ CoefficientList[ pol, vars ] ][[;; -2, 1]] - 1
-    )
+PolynomialDegree[ pol_, vars_List ] :=
+  Block[ { x },
+    Exponent[ pol/.Dispatch[Thread[vars->x]], x ]
   ];
 
 PolynomialDegree[ pol_, s_Symbol ] :=
-  PolynomialDegree[ pol, GetVariables[ pol, s ] ];
+  Block[ { x },
+    Exponent[ pol/.s[__]->x, x ]
+  ];
 
 
 PackageExport["BinomialSystemQ"]
@@ -289,7 +286,7 @@ BinomialSplit::usage =
 
 Options[ BinomialSplit ] =
   {
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce 
   };
 
 BinomialSplit[ eqnList_List, OptionsPattern[] ] :=
@@ -348,7 +345,7 @@ GetVariables[ expression_, s_, OptionsPattern[] ] :=
     ]
   ];
 
-GetVariables[ expression_, s_, excludedVars_List, OptionsPattern[] ] :=
+GetVariables[ expression_, s:Except[_List], excludedVars_List, OptionsPattern[] ] :=
   With[{
     n = OptionValue["LevelSpec"]},
     If[ !IntegerQ[n] && n =!= Infinity
@@ -417,14 +414,12 @@ SimplifyVariables[ exprList_, olds_Symbol, s_ ] :=
   SimplifyVariables[ exprList, GetVariables[ exprList, olds ], s ];
 (* Replace all equivalent variables by a representative of the equivalence class *)
 
-PackageExport["ReplaceByRepresentatives"]
+PackageScope["ReplaceByRepresentatives"]
 
 ReplaceByRepresentatives::usage =
   "ReplaceByRepresentatives[equivClasses, representatives, expr] returns expr" <>
   " with all occurrences e_i in expr replaced by their representatives" <>
-  " according to the equivalence class that e_i belongs to.\n" <>
-  "ReplaceByRepresentatives[equivClasses, representatives] is the operator form of" <>
-  "ReplaceByRepresentatives";
+  " according to the equivalence class that e_i belongs to.\n";
 
 ReplaceByRepresentatives::repnotinclass =
   "One or more classes in `1` does not contain an element from `2` at " <>
@@ -436,7 +431,7 @@ ReplaceByRepresentatives[ equivClasses_List, reps_, expr_ ] :=
     With[{
       repRules =
         MapThread[
-          Table[ expr -> #1, { expr, #2 } ]&,
+          Table[ ex -> #1, { ex, #2 } ]&,
           { reps, equivClasses }
         ] // Flatten
       },
@@ -779,7 +774,7 @@ SolveUsingReduce::usage =
   "SolveUsingReduce[ eqns, vars ] solves the system of equations eqns in variables vars using Reduce.";
 
 SolveUsingReduce[ eqns_, vars_, rest___ ] :=
-  { ToRules @ Reduce[ eqns, vars, Backsubstitution-> True, rest ] };
+  { ToRules @ Reduce[ eqns, vars,  rest, Backsubstitution-> True ] };
 
 
 PackageExport["PowerSumReduce"]
@@ -890,9 +885,29 @@ ToNumericRootIsolation::usage =
 *)
 
 ToNumericRootIsolation[ expr_ ] :=
-  ReplaceAll[
-    expr,
-    Root[ f_, n_, 1 ] :> Root[ f, n, 0 ]
+  With[{ rts = DeleteDuplicates @ Cases[ { expr }, HoldPattern[ Root[ _, _, 1 ] ], Infinity ] },
+    If[
+      rts === { },
+      expr,
+      ReplaceAll[ expr, Dispatch @ Thread[ rts -> findCounterPart /@ rts ] ]
+    ]
+  ];
+
+findCounterPart[ r : HoldPattern[ Root[ a_, n_, 1 ] ] ] :=
+  Module[{ x, candidates, acc = 64 },
+    candidates = Range @ Exponent[ a[x], x ];
+
+    While[
+      Length[ candidates ] > 1 && acc <= 4096,
+      candidates = Select[ candidates, TrueQ[ InfN[ Root[ a, # ] - r, acc ] == 0 ]& ];
+      acc = 4 acc
+    ];
+
+    If[
+      Length[ candidates ] === 1,
+      Root[ a, First @ candidates ],
+      Message[ findCounterPart::nosymbrootfound, r ]; r
+    ]
   ];
 
 PackageExport["SafeRootReduce"]
@@ -936,69 +951,6 @@ PMap[ f_, set_ ] :=
     ProgressIndicator[ i/Length[set] ]
   ];
 
-column[i_Integer] :=
-  #[[;;,i]]&;
-
-row[i_Integer] :=
-  #[[i]]&;
-
-(* Returns a list of indices of arg subsets such that the subsets provide a cover
- of set *)
-SubsetCover[ subsets_ ] :=
-  With[ { mMat = CompiledListsOfIndicesToSparseArray @ subsets },
-    Module[ { sol, decisions },
-     sol =
-      First @
-      LinearOptimization[
-        (Length /@ subsets) . decisions
-        ,
-        {
-          VectorGreaterEqual[ mMat . decisions, 1.],
-          VectorLessEqual[ 0., decisions ],
-          VectorLessEqual[decisions, 1. ]
-        }
-        ,
-        Element[ decisions, Vectors[ Length @ subsets, Integers ] ]
-      ];
-      Pick[ Range[Length[subsets]], Values @ sol, 1]
-    ]
-  ];
-
-CompiledListsOfIndicesToSparseArray[ indices_ ] :=
-  SparseArray @
-  With[ { sList = MembershipList[ PadRight[indices], Length /@ indices ] },
-    Thread[ Partition[ sList, 2 ] -> 1 ]
-  ];
-
-(* Create a vector of indices that who, taken two by two, represent
-   arrayrules for the membership matrix.
-   The output
-   { a, b, c, d, ... }
-   should be interpreted as
-   { { a, b } -> 1, { c, d } -> 1, ... }
-  *)
-
-MembershipList =
-  Compile[
-    {
-      { indices, _Integer, 2 }, (* matrix of elements per subset, padded with 0's *)
-      { nIndices, _Integer, 1 } (* number of elements per subset*)
-    },
-    Module[{ i, j, bg = Internal`Bag[Most[{0}]] }, (* We use Internal`Bag for compiled quick storage *)
-      For[ i = 1, i <= Length[indices], i++,
-        For[ j = 1, j <= nIndices[[i]], j++,
-          Internal`StuffBag[ bg, indices[[i, j]] ];
-          Internal`StuffBag[ bg, i ];
-        ]
-      ];
-      Internal`BagPart[ bg, All ]
-    ]
-    ,
-    { { output, _Integer, 1 } }, (* Hint to compiler about the output form *)
-    CompilationTarget -> "C",
-    RuntimeOptions -> "Speed" (* All elements are small integers so no chance of overflow *)
-  ];
-
 PackageExport["TrimEquationList"]
 
 TrimEquationList::usage =
@@ -1035,36 +987,14 @@ TPL::usage =
 
 TPL = TrimPolynomialList;
 
-
-MembershipList =
-  Compile[
-    {
-      { indices, _Integer, 2 }, (* matrix of elements per subset, padded with 0's *)
-      { nIndices, _Integer, 1 } (* number of elements per subset*)
-    },
-    Module[{ i, j, bg = Internal`Bag[Most[{0}]] }, (* We use Internal`Bag for compiled quick storage *)
-      For[ i = 1, i <= Length[indices], i++,
-        For[ j = 1, j <= nIndices[[i]], j++,
-          Internal`StuffBag[ bg, indices[[i, j]] ];
-          Internal`StuffBag[ bg, i ];
-        ]
-      ];
-      Internal`BagPart[ bg, All ]
-    ]
-    ,
-    { { output, _Integer, 1 } }, (* Hint to compiler about the output form *)
-    CompilationTarget -> "C",
-    RuntimeOptions -> "Speed" (* All elements are small integers so no chance of overflow *)
-  ];
-
 (* Update expressions one by one, throwing { False }, if any do not satisfy testf *)
 
 PackageScope["UpdateAndCheck"]
 
 Options[UpdateAndCheck] :=
   {
-    "SimplifyIntermediateResultsBy" -> Identity,
-    "PreEqualCheck" -> Identity
+    "SimplifyIntermediateResultsBy" -> RootReduce,
+    "PreEqualCheck" -> RootReduce 
   };
 
 UpdateAndCheck[ {}, __ ] = { };
@@ -1097,18 +1027,47 @@ PackageExport["PowerDot"]
 PowerDot::usage = 
   "Powerdot[ l, m ] equals Inner[ Power, l, Transpose @ m, Times ]"
 
-PowerDot[ a_, b_ ] :=
-  If[ 
+(* A vector of exponents gives one monomial *)
+PowerDot[ a_, b_List?VectorQ ] :=
+  Times @@ Power[ a, b ];
+
+(* A matrix of exponents, given as a list of rows, gives one monomial per row *)
+PowerDot[ a_, b_List?MatrixQ ] :=
+  If[
     MatchQ[ a, { 1 .. } ],
-    ConstantArray[1,Length[b]],
+    ConstantArray[ 1, Length[b] ],
     Inner[ Power, a, Transpose @ b, Times ]
+  ];
+
+(* A sparse matrix of exponents: only the stored entries of a row are used *)
+PowerDot[ l_, m_SparseArray?MatrixQ ] :=
+  Module[{ rowRules, nrows },
+    nrows = First @ Dimensions @ m;
+
+    If[ 
+      MatchQ[ l, { 1 .. } ], 
+      Return @ ConstantArray[ 1, nrows ] 
+    ];
+
+    rowRules =
+      GroupBy[
+        Most @ ArrayRules @ m,
+        First @* First -> ( { #[[1, 2]], #[[2]] }& )
+      ];
+
+    Table[
+      With[{ row = Lookup[ rowRules, i, { } ] },
+        Times @@ Power[ l[[ row[[;;, 1]] ]], row[[;;, 2]] ]
+      ],
+      { i, nrows }
+    ]
   ];
 
 PackageScope["ConsistentQ"]
 
 Options[ConsistentQ] :=
   {
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce 
   };
 
 ConsistentQ[ r_Integer, rhs_List, test_, opts:OptionsPattern[] ] :=
@@ -1163,7 +1122,7 @@ ToRationalPhase::usage =
  
 
 ToRationalPhase[ z_, dz_ ] :=
-  With[ { nz = InfN[ z, 100 ] },
+  With[ { nz = InfN[ z, 128 ] },
     Which[
       nz == 1
       ,
@@ -1181,9 +1140,13 @@ ToRationalPhase[ z_, dz_ ] :=
       ,
       -I
       ,
+      Abs[nz] != 1
+      ,
+      $Failed
+      ,
       True
       ,
-      (-1)^(Rationalize[Log[nz]/(I Pi),dz])
+      (-1)^(Rationalize[Arg[nz]/Pi,dz])
     ]
   ];
   
@@ -1229,7 +1192,7 @@ EchoIn[ n_Integer, label_, function_][ code_ ] :=
    );
 
 EchoIn[ n_Integer, label_ ][code_] := 
-  EchoIn[ n, label, Identity, code ];
+  EchoIn[ n, label, Identity][ code ];
 
 PackageExport["EchoPerformance"]
 
