@@ -1543,7 +1543,7 @@ Which[
   Mult[ring] == 1,
   SolveMultiplicityFreeHexagonEquations[ ring, z, opts ],
   True,
-  Print["Can't solve cases with multiplicity yet"]
+  Print["Not implemented"]
 ];
 
 SolveHexagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
