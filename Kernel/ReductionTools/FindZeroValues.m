@@ -63,9 +63,10 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
     {
       regMats, simpleEqns, simpleVars, revertVars, simpleMats, b, procID,
       result, absTime, proposition, knowns, equivs, reducedVars, AddExtraInfo,
-      preProp, binEqns, sumEqns, trivialVars, eRules, reducedMats, reducedEqns,
-      simpleERules, remainingVars, FilterSolutions, trivialVarsFromMats, trivialVarsFromEquivalences,
-      properEquivalences, allsatSolutions, replaceTrivialVars, reducedERules, dEquiv, repsOfVars
+      preProp, binEqns, sumEqns, trivialVars, eRules, reducedMats,
+      simpleERules, remainingVars, FilterSolutions, trivialVarsFromEquivalences,
+      properEquivalences, allsatSolutions, replaceTrivialVars, reducedERules, 
+      dEquiv, repsOfVars
     },
     regMats  = OptionValue["InvertibleMatrices"];
     eRules   = OptionValue["Equivalences"];

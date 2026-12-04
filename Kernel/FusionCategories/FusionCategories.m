@@ -66,7 +66,7 @@ Options[ InitializeFusionCategory ] :=
 InitializeFusionCategory[ ops:OptionsPattern[] ] :=
   Module[
     { ring, fSymbols, rSymbols, preEqualCheck, skipCheck, 
-      pivStruct, twists, sMat, modular,
+      pivStruct, twists, sMat, modular, perm,
       knownRing
     },
     ring          = OptionValue[ "FusionRing" ];
