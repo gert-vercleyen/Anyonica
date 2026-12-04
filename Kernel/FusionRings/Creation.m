@@ -570,7 +570,7 @@ FusionRingHI[ tab_?MatrixQ, OptionsPattern[] ] :=
     ]
   ];
 
-FusionRingHI[ group_, OptionsPattern[] ] :=
+FusionRingHI[ group_ /; IntegerQ @ Quiet @ GroupOrder @ group, OptionsPattern[] ] :=
   FusionRingHI[
     GroupMultiplicationTable @ group,
     If[
@@ -641,7 +641,7 @@ FusionRingTY[ tab_?MatrixQ, OptionsPattern[] ] :=
     ]
   ];
 
-FusionRingTY[ group_, OptionsPattern[] ] :=
+FusionRingTY[ group_ /; IntegerQ @ Quiet @ GroupOrder @ group, OptionsPattern[] ] :=
   FusionRingTY[
     GroupMultiplicationTable @ group,
     If[ OptionValue["Names"] =!= {},
