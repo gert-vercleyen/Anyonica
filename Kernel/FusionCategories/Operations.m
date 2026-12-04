@@ -156,9 +156,9 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
 
     AddOptions[ Normal @ data ][FusionCategory][
       "FusionRing"        -> permutedRing,
-      "FSymbols"          -> PermuteSymbols @ FSymbols @ cat,
-      "RSymbols"          -> If[ BraidedQ[cat], PermuteSymbols @ RSymbols @ cat, RSymbols[cat] ],
-      "PivotalStructure"  -> PermuteSymbols @ PivotalStructure @ cat,
+      "FSymbols"          -> PermuteSymbols[ FSymbols @ cat, pVec ],
+      "RSymbols"          -> If[ BraidedQ[cat], PermuteSymbols[ RSymbols @ cat, pVec ], RSymbols[cat] ],
+      "PivotalStructure"  -> PermuteSymbols[ PivotalStructure @ cat, pVec ],
       "Twists"            -> twists,
       "SMatrix"           -> sMat,
       "FormalParameters"  -> FormalCode @ cat,
