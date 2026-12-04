@@ -1205,8 +1205,11 @@ Module[{
 PackageExport["HexagonGroebnerSystems"]
 
 HexagonGroebnerSystems::usage =
-"HexagonGroebnerSystems[r,z] calculates Groebner bases for the hexagon equations of the fusion ring r, " <>
-"in remaining variable z.";
+  "HexagonGroebnerSystems[r,z] calculates Groebner bases for the hexagon equations of the fusion ring r, " <>
+  "in remaining variable z.";
+HexagonGroebnerSystems::noncomring = 
+  "HexagonGroebnerSystems only works for commutative fusion rings."
+
 (*Options include all options for solving the hexagon equations and all options for finding groebner bases.";*)
 
 Options[HexagonGroebnerSystems] :=
@@ -1221,7 +1224,9 @@ Options[HexagonGroebnerSystems] :=
 
 HexagonGroebnerSystems[ ring_FusionRing?FusionRingQ, var_, opts:OptionsPattern[] ] :=
 Which[
-  Mult[ring] == 1,
+  !CommutativeQ[ring],
+  Message[HexagonGroebnerSystems::noncomring]; $Failed,
+  Mult[ring] == 1 ,
   MultiplicityFreeHexagonGroebnerSystems[ ring, var, opts ],
   True,
   Print["Not implemented yet"]
@@ -1520,8 +1525,10 @@ SolveMultiplicityFreePentagonEquations[ ring_FusionRing?FusionRingQ, opts:Option
 PackageExport["SolveHexagonEquations"]
 
 SolveHexagonEquations::usage =
-"SolveHexagonEquations[r] solves the hexagon equations for the fusion ring r.";
+  "SolveHexagonEquations[r] solves the hexagon equations for the fusion ring r.";
 (*"The option \"Knowns\" can be set to a list of rules of variables that are already known, e.g. a solution to the pentagon equations.";*)
+SolveHexagonEquations::noncomring = 
+  "SolveHexagonEquations only works for commutative rings.";
 
 Options[SolveHexagonEquations] :=
   Union[
@@ -1531,6 +1538,8 @@ Options[SolveHexagonEquations] :=
 
 SolveHexagonEquations[ ring_FusionRing?FusionRingQ, z_Symbol, opts:OptionsPattern[] ] :=
 Which[
+  !CommutativeQ[ring],
+  Message[SolveHexagonEquations::noncomring]; $Failed,
   Mult[ring] == 1,
   SolveMultiplicityFreeHexagonEquations[ ring, z, opts ],
   True,
