@@ -996,11 +996,6 @@ GaugeSplitTransform[ ring_, opts:OptionsPattern[] ] :=
 
       symbolsWithZeros =  Join @@ getSymbols @ ring;
 
-      If[ (* Trivial Ring is always an annoying case *)
-        Rank @ ring === 1, 
-        Return @ { IdentityMatrix @ Length @ symbolsWithZeros, 3 } 
-      ];
-
       zeroPos = 
         Flatten @ 
         Position[ symbolsWithZeros, x_ /; MemberQ[x] @ zeros, 1, Heads -> False ];
