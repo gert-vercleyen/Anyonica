@@ -56,9 +56,6 @@ PermutedRing[ r_FusionRing?FusionRingQ, perm_List ] :=
       "DirectProductDecompositions" -> r["DirectProductDecompositions"],
       "SubFusionRings"              -> PermuteSubRingParticles[ r["SubFusionRings"], properPerm ],
       "QuantumDimensions"           -> FPDims[r][[ properPerm ]],
-      "SMatrices"                   -> NormalizedSMatrices[r][[ ;;, properPerm, properPerm ]],
-      "TwistFactors"                -> TwistFactors[r][[ ;;, properPerm ]],
-      "ModularData"                 -> PermuteModularData /@ ModularData[r],
       "Characters"                  -> FusionRingCharacters[r][[;;,properPerm]]
     ]
   ]
