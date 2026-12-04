@@ -144,10 +144,6 @@ InitializeFusionRing[ ops:OptionsPattern[] ] :=
           ]
       },
       Which[
-        multTab === Missing
-        ,
-        Message[ FusionRing::nomulttable ]; Abort[]
-        ,
         !ProperStructureConstantsQ[ multTab ]
         ,
         Message[ FusionRing::badcoeff ]; Abort[]
