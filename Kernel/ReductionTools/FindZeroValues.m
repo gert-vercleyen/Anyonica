@@ -30,8 +30,7 @@ Options[ FindZeroValues ] :=
       "PreEqualCheck" -> RootReduce,
       "FindZerosBy" -> "Logic",
       "InvertibleMatrices" -> {},
-      "Equivalences" -> {},
-      "BinomialConsistencyCheck" -> True
+      "Equivalences" -> {}
     },
     Options[SumEqnsToProp],
     Options[BooleanZeroValues],
@@ -70,7 +69,6 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
     },
     regMats  = OptionValue["InvertibleMatrices"];
     eRules   = OptionValue["Equivalences"];
-    bincheck = OptionValue["BinomialConsistencyCheck"];
 
     procID = ToString @ Unique[];
 
