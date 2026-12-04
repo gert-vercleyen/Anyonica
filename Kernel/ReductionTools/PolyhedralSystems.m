@@ -281,10 +281,12 @@ Module[
 PackageExport["HexagonEquations"]
 
 HexagonEquations::usage =
-"HexagonEquations[ r ] returns the hexagon equations related to the fusion ring r.";
+  "HexagonEquations[ r ] returns the hexagon equations related to the fusion ring r.";
 (*The \"Knowns\" can be set to a list of rules of variables that are already known, e.g. a solution to the pentagon equations.";*)
 HexagonEquations::badformat =
-"The argument given to \"Knowns\", `1`, should be a list of rules.";
+  "The argument given to \"Knowns\", `1`, should be a list of rules.";
+HexagonEquations::noncomring = 
+  "Hexagon equations are not defined for a non-commutative fusion ring.";
 
 Options[HexagonEquations] =
 {
@@ -294,6 +296,8 @@ Options[HexagonEquations] =
 
 HexagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
 If[
+  !CommutativeQ[ring],
+  Message[HexagonEquations::noncomring]; $Failed,
   Mult[ring] === 1,
   HexagonEquationsWithoutMultiplicity[ ring, opts ],
   HexagonEquationsWithMultiplicity[ ring, opts ]
@@ -1033,7 +1037,6 @@ Module[{
   sumSystems, SumBinEqns, systems, AddValues, ReduceSystems, reducedSystems1, reducedSystems2, simplify,
   invertibilityConstraints, detconditions, preEqCheck, knownFs, gis, binReducedSystems, invVals
 },
-  check = OptionValue @ "PreEqualCheck";
 
   simplify =
     Composition[
@@ -1042,11 +1045,9 @@ Module[{
       OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
-  preEqCheck =
-    OptionValue["PreEqualCheck"];
+  preEqCheck = OptionValue["PreEqualCheck"];
 
-  procID =
-    ToString[Unique[]];
+  procID = ToString[Unique[]];
 
   printlog[ "MFPGS:init", { procID, ring, var, {opts} } ];
 
