@@ -363,12 +363,14 @@ TrivialGaugeSymmetryEquivalentQ[ opts:OptionsPattern[] ][ sol1_, sol2_ ] :=
         OptionValue["Numeric"],
         Not[ TrueQ[ InfN[ #1 - #2, OptionValue["Accuracy"] ] == 0 ] ]&,
         Not[ TrueQ[ OptionValue["SimplifyBy"][ #1 - #2 ] == 0 ] ]&
-      ]
+      ],
+      s1 = Values @ sol1,
+      s2 = Values @ sol2
     },
     Catch[ (* Throw False immediately when 2 different values are encountered *)
       MapThread[
         If[ differentQ[ #1, #2 ], Throw @ False ]&, 
-        { sol1, sol2 }
+        { s1, s2 }
       ];
       True
     ]
