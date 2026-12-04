@@ -1411,7 +1411,7 @@ ReduceTrivialities::usage =
 
 Options[ReduceTrivialities] =
 {
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "Parameters" -> {}
 };
 

@@ -73,7 +73,7 @@ AllPivotalStructures::usage =
 
 Options[AllPivotalStructures] :=
   {
-    "SimplifyBy" -> Identity
+    "SimplifyBy" -> RootReduce 
   };
 
 AllPivotalStructures[ cat_FusionCategory, opts:OptionsPattern[] ] :=
@@ -272,7 +272,7 @@ PackageExport["EquivalentFusionCategoriesQ"]
 Options[EquivalentFusionCategoriesQ] := 
 	Union[Options[GaugeInvariants],
 	{ 
-		"PreEqualCheck" -> Identity,
+		"PreEqualCheck" -> RootReduce,
 		"UseFormalCode" -> True
 	}
 ];

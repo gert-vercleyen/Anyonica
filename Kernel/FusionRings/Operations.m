@@ -242,7 +242,7 @@ Options[TensorProduct] :=
 Join[
   Options[FusionCategory],
   Options[FusionRing],
-  { "SimplifyBy" -> Identity }
+  { "SimplifyBy" -> RootReduce }
 ];
 
 FusionRing /: TensorProduct[ ring1:FusionRing[_], ring2:FusionRing[_], opts:OptionsPattern[] ] :=

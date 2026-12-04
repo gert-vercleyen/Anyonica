@@ -68,7 +68,7 @@ Options[IncrementalGroebnerBasis] :=
   Join[
     {
       "SimplifyIntermediateResultsBy" -> RootReduce,
-      "ReduceRoots" -> False,
+      "ReduceRoots" -> True,
       "ReducePowerSums" -> False,
       "Cutoff" -> .2,
       "Parallel" -> False,

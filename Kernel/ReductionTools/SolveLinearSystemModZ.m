@@ -20,7 +20,7 @@ SolveModZSpace::nonintegermatrix =
 Options[ SolveModZSpace ] =
   {
     "OrthogonalTo" -> None,
-    "SimplifyBy"   -> Identity,
+    "SimplifyBy"   -> RootReduce,
     "IntegerCheck" -> IntegerQ
   };
 

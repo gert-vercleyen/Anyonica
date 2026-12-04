@@ -1212,7 +1212,7 @@ HexagonGroebnerSystems::usage =
 Options[HexagonGroebnerSystems] :=
   Union[
     { "ReducePowerSums" -> False },
-    { "ReduceRoots" -> False },
+    { "ReduceRoots" -> True },
     Options[PrepareHexagonSolverInput],
     Options[ReduceByBinomials],
     Options[ReduceByLinearity],

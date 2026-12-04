@@ -52,7 +52,7 @@ Options[ FusionCategory ] =
     "SMatrix"                 -> Missing[],
     "Modular"                 -> Missing[],
     "Names"                   -> Missing[],
-    "PreEqualCheck"           -> Identity,
+    "PreEqualCheck"           -> RootReduce,
     "ReplaceRingByKnownRing"  -> False,
     "SkipCheck"               -> False
   };
@@ -169,7 +169,7 @@ CheckPentagonEquations::notimplementedyet =
 
 Options[CheckPentagonEquations] = 
 	{
-		"PreEqualCheck" -> Identity
+		"PreEqualCheck" -> RootReduce
 	};
 
 
@@ -290,7 +290,7 @@ CheckHexagonEquations::notimplementedyet =
 
 Options[CheckHexagonEquations] = 
   {
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce 
   };
 
 CheckHexagonEquations[ ring_, fSymbols_, rSymbols_, opts:OptionsPattern[] ] := 

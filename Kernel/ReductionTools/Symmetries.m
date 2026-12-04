@@ -309,11 +309,11 @@ GaugeSymmetryEquivalentQ::symnotmultiplicative =
 
 Options[GaugeSymmetryEquivalentQ] =
   {
-    "SimplifyBy" -> Identity,
+    "SimplifyBy" -> RootReduce,
     "Numeric" -> False,
     "Accuracy" -> 64,
     "UnitaryEquivalence" -> False,
-    "PreEqualCheck" -> Identity,
+    "PreEqualCheck" -> RootReduce,
     "GaugeInvariants" -> {}
   };
 
@@ -599,13 +599,15 @@ DeleteEquivalentSolutions::differentzeros =
   "Gather these solutions via GroupBy, or GatheBy and evaluate DeleteEquivalentSolutions on each set.";
 
 Options[DeleteEquivalentSolutions] :=
-  Union[
-    Options[GaugeSymmetryEquivalentQ],
-    {
-      "PreEqualCheck" -> Identity,
-      "Numeric" -> False,
-      "Accuracy" -> 64
-    }
+  DeleteDuplicatesBy[
+    Join[
+      {
+        "PreEqualCheck" -> RootReduce,
+        "Numeric" -> False,
+        "Accuracy" -> 64
+      },
+      Options[GaugeSymmetryEquivalentQ] ],
+    First
   ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
@@ -687,8 +689,8 @@ Options[DeleteGaugeEquivalentSolutions] :=
   {
     "Accuracy" -> 64, 
     "Numeric" -> False, 
-    "PreEqualCheck" -> Identity, 
-    "SimplifyBy" -> Identity 
+    "PreEqualCheck" -> RootReduce, 
+    "SimplifyBy" -> RootReduce
   }
     
 DeleteGaugeEquivalentSolutions[ soln_, invariants_, opts:OptionsPattern[] ] :=
@@ -1175,7 +1177,7 @@ Which[
 
 Options[unitaryMatrixQ] :=
 {
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "Numeric" -> False,
   "Accuracy" -> 64
 };
@@ -1227,8 +1229,8 @@ PackageExport["ToUnitaryGauge"]
 
 Options[ToUnitaryGauge] :=
   {
-    "SimplifyBy" -> Identity,
-    "PreEqualCheck" -> Identity
+    "SimplifyBy" -> RootReduce,
+    "PreEqualCheck" -> RootReduce 
   };
 
 ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
@@ -1312,7 +1314,7 @@ SymmetricGaugeQ::wrongsolformat =
 
 Options[SymmetricGaugeQ] =
 {
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "Numeric" -> False,
   "Accuracy" -> 64
 };
@@ -1392,9 +1394,9 @@ Options[ToSymmetricGauge] =
 {
   "Numeric" -> False,
   "Accuracy" -> 64,
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "ReturnGaugeTransform" -> False,
-  "PreEqualCheck" -> Identity,
+  "PreEqualCheck" -> RootReduce,
   "UnitaryGaugeTransform" -> False,
   "GaugeDemands" -> {},
   "PreserveTrivialValues" -> True
@@ -1682,8 +1684,8 @@ Options[WhichGaugeTransform] :=
   "OnlyMatchAbsoluteValues" -> False,
   "Numeric" -> False,
   "Accuracy" -> 64,
-  "PreEqualCheck" -> Identity,
-  "SimplifyBy" -> Identity
+  "PreEqualCheck" -> RootReduce,
+  "SimplifyBy" -> RootReduce
 };
 
 checkArgsWhichGaugeTransform[ ring_, sol1_, sol2_ ] := 

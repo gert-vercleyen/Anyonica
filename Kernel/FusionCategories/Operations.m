@@ -32,7 +32,7 @@ Options[TensorProduct] =
   Join[
     Options[FusionCategory],
     Options[FusionRing],
-    { "SimplifyBy" -> Identity }
+    { "SimplifyBy" -> RootReduce }
   ];
 
 Protect[TensorProduct];
@@ -110,7 +110,7 @@ PermutedFusionCategory::usage =
 Options[PermutedFusionCategory] := 
   { 
     "SkipCheck" -> True,
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce
   }
 
 (*TODO: include dims ... *)

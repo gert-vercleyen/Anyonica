@@ -27,6 +27,7 @@ FindZeroValues::emptylistofvariables =
 Options[ FindZeroValues ] :=
   Join[
     {
+      "PreEqualCheck" -> RootReduce,
       "FindZerosBy" -> "Logic",
       "InvertibleMatrices" -> {},
       "Equivalences" -> {},

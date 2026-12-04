@@ -107,7 +107,7 @@ ToProperBinomialEquation::notbineqn =
   "Equation `1` is not a binomial equation.";
 
 Options[ToProperBinomialEquation] =
-  { "SimplifyBy" -> Identity };
+  { "SimplifyBy" -> RootReduce };
 
 SetAttributes[ ToProperBinomialEquation, Listable ];
 
@@ -142,7 +142,7 @@ PackageExport["ToStandardPolynomial"]
 
 
 Options[ToStandardPolynomial] =
-  { "SimplifyBy" -> Identity };
+  { "SimplifyBy" -> RootReduce };
 
 ToStandardPolynomial[ pol_, opts:OptionsPattern[] ] :=
   With[{ poly =  OptionValue["SimplifyBy"] @ RemoveFractions @ pol },
@@ -220,7 +220,7 @@ PackageScope["ToReducedPolynomial"]
 
 Options[ToReducedPolynomial] =
   {
-    "SimplifyBy" -> Identity
+    "SimplifyBy" -> RootReduce 
   };
 
 SetAttributes[ ToReducedPolynomial, Listable ]
@@ -286,7 +286,7 @@ BinomialSplit::usage =
 
 Options[ BinomialSplit ] =
   {
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce 
   };
 
 BinomialSplit[ eqnList_List, OptionsPattern[] ] :=
@@ -1078,8 +1078,8 @@ PackageScope["UpdateAndCheck"]
 
 Options[UpdateAndCheck] :=
   {
-    "SimplifyIntermediateResultsBy" -> Identity,
-    "PreEqualCheck" -> Identity
+    "SimplifyIntermediateResultsBy" -> RootReduce,
+    "PreEqualCheck" -> RootReduce 
   };
 
 UpdateAndCheck[ {}, __ ] = { };
@@ -1152,7 +1152,7 @@ PackageScope["ConsistentQ"]
 
 Options[ConsistentQ] :=
   {
-    "PreEqualCheck" -> Identity
+    "PreEqualCheck" -> RootReduce 
   };
 
 ConsistentQ[ r_Integer, rhs_List, test_, opts:OptionsPattern[] ] :=
