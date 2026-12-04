@@ -1140,7 +1140,7 @@ ToRationalPhase[ z_, dz_ ] :=
       ,
       -I
       ,
-      Abs[z] != 1
+      Abs[nz] != 1
       ,
       $Failed
       ,
