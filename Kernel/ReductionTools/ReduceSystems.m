@@ -58,12 +58,7 @@ ReduceBinomialSystem::wrongeqnsformat =
 "`1` should be a list of binomial equations";
 
 Options[ReduceBinomialSystem] :=
-  Join[
-    Options[ ReduceBinSysHermite ],
-    {
-      "Method" -> "HermiteDecomposition"
-    }
-  ];
+    Options[ ReduceBinSysHermite ];
 
 
 argCheck[ binEqns_, vars_ ] :=
@@ -124,32 +119,7 @@ ReduceBinomialSystem[ binomialEqns_, variables_, opts:OptionsPattern[] ] :=
         { eqns, vars, revertVars } =
           SimplifyVariables[ ToProperBinomialEquation @ binomialEqns, variables, x ];
 
-        If[
-          OptionValue["Method"] === "HermiteDecomposition",
-          AddOptions[opts][ReduceBinSysHermite][ eqns, vars ]/.revertVars,
-          { eqns, equivs } = 
-            Catch @
-            FixedPoint[ 
-              UpdateEquivalences[x], 
-              { NormalForm @ ToProperBinomialEquation @ eqns, { } } 
-            ] /. revertVars;
-          
-          If[ 
-            MemberQ[False] @ eqns
-            ,
-            <|
-              "Polynomials" -> {1},
-              "Assumptions" -> {False},
-              "Values" -> {}
-            |>
-            ,
-            <|
-              "Polynomials" -> ToPolynomial /@ (Subtract @@@ TEL @ eqns),
-              "Assumptions" -> {True},
-              "Values" -> equivs
-            |>
-          ]
-        ]
+        AddOptions[opts][ReduceBinSysHermite][ eqns, vars ]/.revertVars
       ];
 
     printlog[ "RBS:results", { procID, result, t  } ];
