@@ -79,7 +79,7 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
       
       fileName =
         If[
-          ovfn === "ISODateTime",
+          ovfn === "DateTime",
           StringReplace[
             FileNameJoin @ { dir, "WLLOG_" <> dateString <> ".nb" },
             ":" -> "-"
