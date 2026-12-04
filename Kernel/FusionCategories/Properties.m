@@ -161,7 +161,7 @@ QuantumDimensions[ cat_FusionCategory ] :=
 				\[ScriptD][a] -> \[ScriptP][a] / F[d[a],a,d[a],d[a],1,1], { a, Rank @ cat }
 			]/.FSymbols[cat]/.PivotalStructure[cat]
 		],
-		Message[]; Return @ Missing[]
+		Message[QuantumDimensions::nopivot]; Return @ Missing[]
 	];
 
 PackageExport["RibbonQ"]
