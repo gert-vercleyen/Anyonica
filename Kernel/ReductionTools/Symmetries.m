@@ -578,11 +578,11 @@ CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
     result
   ]; 
 
-CompleteInvariant[ cat_FustionCategory, ops:OptionsPatter[] ] := 
+CompleteInvariant[ cat_FusionCategory, ops:OptionsPattern[] ] := 
   Module[{zeros},
     zeros = Cases[ FSymbols @ cat, HoldPattern[_->0] ];
 
-    AddOptions[ops][CompleteInvariants][FusionRing @ cat, "Zeros"->zeros]
+    AddOptions[ops][CompleteInvariant][FusionRing @ cat, "Zeros"->zeros]
   ];
 
 
