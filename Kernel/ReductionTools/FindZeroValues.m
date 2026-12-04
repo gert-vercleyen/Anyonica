@@ -289,7 +289,7 @@ SumEqnsToProp[ eqns_, equivs_, trivVars_, x_, opts:OptionsPattern[] ] :=
       func = OptionValue["SumSubsetFunction"],
       par  = OptionValue["SumSubsetParameter"],
       trivRules = Dispatch @ Thread[ trivVars -> 1 ],
-      reducedEqns  = DeleteCases[True] @ ReduceMonomials @ eqns
+      reducedEqns  = DeleteCases[True] @ eqns
     },
     BinEqnsToProp[
       Switch[ func,
