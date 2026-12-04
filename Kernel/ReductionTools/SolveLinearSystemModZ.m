@@ -153,7 +153,7 @@ FirstZeroRowPos[ mat_?MatrixQ ] :=
     },
     First @
     FirstPosition[
-      mat,
+      Normal @ mat,
       Table[ 0, nCols ],
       { nRows + 1 }
     ]
