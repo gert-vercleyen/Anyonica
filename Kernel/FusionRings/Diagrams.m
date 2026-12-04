@@ -184,7 +184,7 @@ LeftOrderedFusionTrees[ ring_FusionRing, level_Integer ] :=
     True
     ,
     coupleLeftTree /@
-    allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ];
+    allChains[ validTwoLevelLeftTreeQ, NZSC[ ring ], level ]
   ];
 
 PackageExport["RightOrderedFusionTrees"]
