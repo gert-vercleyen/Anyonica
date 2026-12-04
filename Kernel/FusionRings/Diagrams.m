@@ -373,7 +373,7 @@ ValidBraidNumQ[ nBraid_, nAnyons_ ] :=
 (* a is the type of the anyon *)
 
 BraidMatrix[ cat_, nAnyons_Integer, a_, nBraid_Integer ] :=
-  Module[{ edgeLabels, R, F,dim,relevantLabels,mLP,aMiddle, nonZeroCoeff, zeroMatrixCoeffQ,matCoeff },
+  Module[{ edgeLabels, R, F,dim,relevantLabels,mLP,aMiddle, nonZeroCoeff, zeroMatrixCoeffQ, matCoeff },
 
     (* Check validity of various inputs *)
     If[
