@@ -1387,7 +1387,14 @@ Options[QuickSolve] = { "SimplifyBy" -> RootReduce };
 
 QuickSolve[ system_, var_, opts:OptionsPattern[] ] :=
   With[{pols = system["Polynomials"], simplify = OptionValue @ "SimplifyBy" },
-    If[ CountVariables[ pols, var ] =!= 1, Return @ system ];
+    If[ 
+      CountVariables[ pols, var ] =!= 1 || 
+      !SubsetQ[ 
+        GetVariables[ pols, var ],
+        GetVariables[system["Assumptions"], var ]
+      ], 
+      Return @ system 
+    ];
 
     With[
       {
