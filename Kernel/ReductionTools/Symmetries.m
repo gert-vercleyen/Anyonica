@@ -1071,7 +1071,11 @@ AddZerosToTransform[ zeroPos_List][ tMat_?MatrixQ ] :=
   ];
 
 powerToRow[ s_, n_ ][ pow_ ] :=
-  Normal @ SparseArray[ Cases[ pow, i_. * s[j_] :> { j } -> i ], {n} ];
+  Normal @ 
+  SparseArray[ 
+    Cases[ pow, i_. * s[j_] :> { j } -> i ], 
+    {n} 
+  ];
 
 PackageExport["GaugeSplitBasis"]
 
