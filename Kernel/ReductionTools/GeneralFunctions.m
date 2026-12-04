@@ -345,7 +345,7 @@ GetVariables[ expression_, s_, OptionsPattern[] ] :=
     ]
   ];
 
-GetVariables[ expression_, s_, excludedVars_List, OptionsPattern[] ] :=
+GetVariables[ expression_, s:Except[_List], excludedVars_List, OptionsPattern[] ] :=
   With[{
     n = OptionValue["LevelSpec"]},
     If[ !IntegerQ[n] && n =!= Infinity
