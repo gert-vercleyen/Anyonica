@@ -445,13 +445,7 @@ CheckPivotalEquations[ ring_, fSymbols_, pSymbols_, opts:OptionsPattern[] ] :=
 *)
 
 FusionCategory /: FusionRing[ FusionCategory[data_] ] :=
-  With[ { r = data["FusionRing"] },
-    If[
-      Head[r] === Hold[FRBC],
-      ReleaseHold[r],
-      r
-    ]
-  ];
+  ReleaseHold[data["FusionRing"]];
 
 (* List of functions to inherit *)
 InheritedFCFunctionsFromFRList =
