@@ -574,12 +574,12 @@ FusionRingHI[ group_, OptionsPattern[] ] :=
   FusionRingHI[
     GroupMultiplicationTable @ group,
     If[
-      OptionValue["Names"] != {}
+      OptionValue["Names"] =!= {}
       ,
       "Names" -> OptionValue["Names"]
       ,
       If[
-        GroupName[group] != ""
+        GroupName[group] =!= ""
         ,
         "Names" -> { "HI(" <> GroupName[group] <> ")" }
         ,
@@ -644,9 +644,9 @@ FusionRingTY[ tab_?MatrixQ, OptionsPattern[] ] :=
 FusionRingTY[ group_, OptionsPattern[] ] :=
   FusionRingTY[
     GroupMultiplicationTable @ group,
-    If[ OptionValue["Names"] != {""},
+    If[ OptionValue["Names"] =!= {},
       "Names" -> OptionValue["Names"],
-      If[ GroupName[group] != "",
+      If[ GroupName[group] =!= "",
         "Names" -> { "TY(" <> GroupName[group] <> ")" },
         "Names" -> { "" }
       ]
