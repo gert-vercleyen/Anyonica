@@ -39,7 +39,7 @@ PrintLog::cantcreatedirectory =
 Options[PrintLog] =
   {
     "Directory" -> "Home",
-    "FileName" -> "ISODateTime"
+    "FileName" -> "DateTime"
   };
 
 SetAttributes[ PrintLog, HoldAllComplete ];
@@ -48,10 +48,7 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
   Module[{ dir, dataDir, dateString },
     dir = OptionValue["Directory"];
     dateString = 
-      (StringDrop[#,6]&) @
-      (StringDrop[#,-3]&) @ 
-      StringReplace[":"->"-"] @
-      DateString["ISODateTime"];
+      DateString[ { "Year", "-", "Month", "-", "Day", "T", "Hour", "_", "Minute", "-", "Second" }];
     Which[
       dir == "Home"
       ,
