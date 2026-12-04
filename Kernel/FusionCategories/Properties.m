@@ -312,6 +312,7 @@ EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPatter
 
 
 			data[c_] := 
+				Join @@
 				Comap[ 
 					{ 
 						If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
@@ -320,7 +321,6 @@ EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPatter
 					}
 				] @ c;  
 
-      data[ c_ ]      := Join[ FSymbols @ c, If[ BraidedQ[c], RSymbols @ c, { } ] ];
       zerosOf[ sol_ ] := Sort @ Keys @ Select[ sol, Last[#] === 0 & ];
 
       (* Give the objects of c1 the labels of c2 *)
@@ -486,7 +486,7 @@ Options[AutomorphismEquations] =
 AutomorphismEquations[ cat_, perm_, g_, opts:OptionsPattern[] ] := 
 	Module[{ring, permute, transform, symbols, symbolsValues, bq, pq },
 		bq = BraidedQ[cat] && MemberQ["Braided"] @ OptionValue["Type"];
-		pq = MemberQ["Pivotal"] @ OptionValue["Type"];
+		pq = PivotalQ[cat] && MemberQ["Pivotal"] @ OptionValue["Type"];
 
 		ring = FusionRing @ cat;
 		
