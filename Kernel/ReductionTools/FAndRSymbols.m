@@ -241,51 +241,51 @@ Module[{ r },
 PackageExport["InverseFSymbols"]
 
 InverseFSymbols::usage =
-"InverseFSymbols[ring,s,fSymbols] returns a list of the inverse F-symbols of the fSymbols of " <>
-"the Fusion Ring ring expressed via the symbol s";
+  "InverseFSymbols[ring,s,fSymbols] returns a list of the inverse F-symbols of the fSymbols of " <>
+  "the Fusion Ring ring expressed via the symbol s";
 
 InverseFSymbols::notasymbol =
-"`1` should have Head Symbol.";
+  "`1` should have Head Symbol.";
 
 InverseFSymbols::wrongsolutionformat =
-"`1` should be a proper solution to the pentagon equations.";
+  "`1` should be a proper solution to the pentagon equations.";
 
 InverseFSymbols::notmultfree =
-"Function does not yet support rings with multiplicity.";
+  "Function does not yet support rings with multiplicity.";
 
 (*They are of the form symbol[...] -> val.*)
 (* Calculate the inverse F-symbols *)
 InverseFSymbols[ ring_FusionRing, s_, fs_ ] :=
-Which[
-  !SymbolQ[s]
-  ,
-  Message[ InverseFSymbols::notasymbol, s ];
-  Abort[]
-  ,
-  !PPSQ[FSymbols]
-  ,
-  Message[ InverseFSymbols::wrongsolutionformat, fs ];
-  Abort[]
-  ,
-  Mult[ring] != 1
-  ,
-  Message[ InverseFSymbols::notmultfree ];
-  Abort[]
-  ,
-  True
-  ,
-  With[
-    { rF = FMatrices[ring] },
-    { inverseLabels = Flatten[ rF/.F[x__, e_, f_] :> s[x, f, e] ] },
-    Thread[
-      Rule[
-        inverseLabels,
-        Flatten[ Transpose @* Inverse /@ (rF /. Dispatch[fs])
+  Which[
+    !SymbolQ[s]
+    ,
+    Message[ InverseFSymbols::notasymbol, s ];
+    Abort[]
+    ,
+    !PPSQ[fs]
+    ,
+    Message[ InverseFSymbols::wrongsolutionformat, fs ];
+    Abort[]
+    ,
+    Mult[ring] != 1
+    ,
+    Message[ InverseFSymbols::notmultfree ];
+    Abort[]
+    ,
+    True
+    ,
+    With[
+      { rF = FMatrices[ring] },
+      { inverseLabels = Flatten[ rF/.F[x__, e_, f_] :> s[x, f, e] ] },
+      Thread[
+        Rule[
+          inverseLabels,
+          Flatten[ Transpose @* Inverse /@ (rF /. Dispatch[fs])
+          ]
         ]
       ]
     ]
-  ]
-];
+  ];
 
 
 PackageExport["FTensors"]
