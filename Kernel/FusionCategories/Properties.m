@@ -297,13 +297,13 @@ EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPatter
       CheckFusionRing[ c1, c2 ];
 
       If[ 
-				BraidedQ[c1] =!= BraidedQ[c2], 
+				MemberQ["RSymbols"] @ io && (BraidedQ[c1] =!= BraidedQ[c2]), 
 				Message[EquivalentFusionCategoriesQ::braidedvsnonbraided];
 				Throw @ False 
 			];
 
       If[ 
-				PivotalQ[c1] =!= PivotalQ[c2], 
+				MemberQ["Psymbols"] @ io && (PivotalQ[c1] =!= PivotalQ[c2]), 
 				Message[EquivalentFusionCategoriesQ::pivotalvsnonpivotal];
 				Throw @ False 
 			];
