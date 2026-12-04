@@ -63,15 +63,6 @@ SetAttributes[ SMT, Listable ];
 FusionRing /: SMT[ r_FusionRing?FusionRingQ ] :=
   SymbolicMultiplicationTable[ r ];
 
-
-PackageExport["Names"]
-
-Names::usage =
-  "Names[ring] returns a list of possible names of the fusion ring.";
-(*  " The possible names of a fusion ring can set upon initialization by adding the option \"Names\"->{...} or afterwards by issuing ring[\"Names\"] = {...}";*)
-
-SetAttributes[ Names, Listable ];
-
 FusionRing /: Names[ r_FusionRing?FusionRingQ ] :=
   r["Names"];
 
