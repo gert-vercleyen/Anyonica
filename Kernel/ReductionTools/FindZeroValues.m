@@ -90,7 +90,12 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
         { trivialVarsFromEquivalences, properEquivalences } = 
           BinSplit[ simpleERules, Last[#] === 1& ];
 
-        reducedMats = simpleMats/.Dispatch[simpleERules];
+        reducedMats = 
+          Replace[ 
+            simpleMats/.Dispatch[simpleERules],
+            n_?NumericQ :> If[ TrueQ[ check[n == 0] ], 0, 1 ],
+            {3}
+          ];
 
         trivialVars = 
           Union @ 
