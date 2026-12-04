@@ -79,8 +79,7 @@ FusionRing[ ops:OptionsPattern[] ] :=
 FusionRing[ r_ ][ k_ ] :=
   Lookup[ r, k ];
 
-Options[ InitializeFusionRing ] =
-  Options[ FusionRing ];
+Options[CheckArgs] = Options[FusionRing];
 
 CheckArgs[ ops:OptionsPattern[] ] :=
   With[{
@@ -107,6 +106,8 @@ CheckArgs[ ops:OptionsPattern[] ] :=
     ]
   ];
                 
+Options[ InitializeFusionRing ] =
+  Options[ FusionRing ];
 
 InitializeFusionRing[ ops:OptionsPattern[] ] :=
   (
