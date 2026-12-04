@@ -1737,7 +1737,7 @@ WhichGaugeTransform[ ring_, sol1_, sol2_, g_, opts:OptionsPattern[] ] :=
     AbsoluteTiming[
 
       nonZeroFs = 
-        Keys @ DeleteCases[ _ -> 0 ] @ newSol1;
+        Keys @ DeleteCases[ _ -> 0 ] @ Thread[ fs -> values1 ];
 
       gaugeSymmetries =
         GaugeSymmetries[ nonZeroFs, g ];
