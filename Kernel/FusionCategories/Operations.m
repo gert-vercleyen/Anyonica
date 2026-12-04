@@ -136,15 +136,23 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
     permutedRing = 
       PermutedRing[ FusionRing @ cat, perm ];
 
-    sMat = 
-      If[ 
-        !MissingQ[ SMatrix @ cat], 
-        SMatrix[cat][[ perm, perm ]], 
-        SMatrix @ cat 
+    sMat =
+      With[ { s = data["SMatrix"]},
+        If[ 
+          MatrixQ @ s, 
+          s[[ perm, perm ]], 
+          s
+        ]
       ];
     
     twists = 
-      If[ BraidedQ[cat] && SphericalQ[cat], permuteSymbols @ Twists @ cat, Twists @ cat ];   
+      With[ { tw = Twists @ cat },
+        If[ 
+          MissingQ @ tw,
+          tw,
+          PermuteSymbols[ tw, pVec ]
+        ]
+      ];   
 
     AddOptions[ Normal @ data ][FusionCategory][
       "FusionRing"        -> permutedRing,
