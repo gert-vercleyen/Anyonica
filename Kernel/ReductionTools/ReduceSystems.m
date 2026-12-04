@@ -818,12 +818,23 @@ ReduceSystemByLinearity[ system_Association, s_, opts:OptionsPattern[] ] :=
 
     (* pol without the factors that it has in common with the non-zero polynomials nz. 
       A common divisor of pol and a non-zero polynomial cannot vanish *)
+
     StripNonZeroFactors[ pol_, nz_List ] :=
       With[
         { vars = Vars @ pol },
         { nzPols = Select[ DeleteCases[ nz, _s ], IntersectingQ[ vars, Vars @ # ]& ] },
         FixedPoint[
-          Function[ p, Fold[ Cancel[ #1 / PolynomialGCD[ #1, #2 ] ]&, p, nzPols ] ],
+          Function[ p,
+            Fold[
+              (* PolynomialGCD of coprime polynomials can be a number other than 1, e.g. 1/2.
+                Dividing by it would rescale p in every round and FixedPoint would never stop *)
+              With[ { gcd = PolynomialGCD[ #1, #2 ] },
+                If[ NumericQ @ gcd, #1, Cancel[ #1 / gcd ] ]
+              ]&,
+              p,
+              nzPols
+            ]
+          ],
           RemoveContent[ pol, NonZeroVars @ nz ]
         ]
       ];
