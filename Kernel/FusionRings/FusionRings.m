@@ -14,10 +14,6 @@ PackageExport["FRBC"]
 FRBC::usage =
 	"Shorthand for FusionRingByCode.";
 
-PackageScope["FRBCData"]
-
-FRBCData = OptimizedImport[ "FusionRingAssociation", importDirectory ];
-
 FusionRingByCode[ tuple_List ] := 
 		Switch[ Length @ tuple, 
 			4, FRBCData @ tuple,
