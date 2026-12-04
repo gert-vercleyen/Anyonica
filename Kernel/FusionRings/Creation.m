@@ -381,7 +381,7 @@ FusionRingFromGroup[ table_?MatrixQ, opts:OptionsPattern[] ] := With[ {
   ]
 ];
 
-FusionRingFromGroup[ group_, opts:OptionsPattern[] ] :=
+FusionRingFromGroup[ group_ /; IntegerQ @ Quiet @ GroupOrder @ group, opts:OptionsPattern[] ] :=
   FusionRingFromGroup[
     GroupMultiplicationTable @ group,
     If[ OptionValue[ "Names" ] == { "" },
