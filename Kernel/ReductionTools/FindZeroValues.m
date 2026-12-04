@@ -475,9 +475,9 @@ NotOnlyOne[ args__ ] :=
     And @@ Table[ Or @@ MapAt[ Not, l, i ], { i, Length @ l } ]
   ];
 
-IntToBool[1]  := True;
-IntToBool[0]  := False;
-IntToBool[x_] := x;
+IntToBool[ x_?NumericQ ]  := !TrueQ[ x == 0];
+IntToBool[ x_And ]  := IntToBool /@ x;
+IntToBool[ x_ ] := x;
 
 PackageScope["BooleanZeroValues"]
 
