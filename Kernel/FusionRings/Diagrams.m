@@ -397,6 +397,7 @@ BraidMatrix[ cat_, nAnyons_Integer, a_, nBraid_Integer ] :=
     ];
 
     F = FSymbols @ cat;
+    invF = InverseFSymbols[ FusionRing @ cat, \[ScriptCapitalG], F ];
 
     (*Number of basis vectors is the length of the edgeLabels list*)
     dim = Length @ edgeLabels;
@@ -424,9 +425,9 @@ BraidMatrix[ cat_, nAnyons_Integer, a_, nBraid_Integer ] :=
       Sum[
         \[ScriptCapitalF][ a1, a, a, a3, a2, x ]*
         \[ScriptCapitalR][ a, a, x ] *
-        Conjugate[ \[ScriptCapitalF][ a1, a, a, a3, aMid, x ] ],
+        \[ScriptCapitalG][ a1, a, a, a3, x, aMid ],
         { x, Rank[cat] }
-      ]/.F/.R/.\[ScriptCapitalF][__]->0;
+      ]/.F/.R/.invF/.(\[ScriptCapitalF][__]|\[ScriptCapitalG])->0;
 
     zeroMatrixCoeffQ[ p_, q_ ] := (* different tree obtained at other positions than mLP *)
       Delete[mLP] @ edgeLabels[[p]] =!= Delete[mLP] @ edgeLabels[[q]];
