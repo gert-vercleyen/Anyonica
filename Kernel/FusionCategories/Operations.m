@@ -16,7 +16,16 @@ FusionCategory /: ApplyGaugeTransform[ cat_FusionCategory, gaugeVals_, s_ ] :=
     AddOptions[opts][FusionCategory][
       "FSymbols" -> ApplyGaugeTransform[ FSymbols @ cat, gaugeVals, s ],
       "RSymbols" -> If[ BraidedQ[cat], ApplyGaugeTransform[ RSymbols @ cat, gaugeVals, s ], Missing["NonBraidedCategory"] ],
-      "PivotalStructure" -> Table[ \[ScriptP][a] -> (GaugeTransform[r,s][\[ScriptP][a]] /. p /. gaugeVals), {a,Rank[cat]} ],
+      "PivotalStructure" -> 
+        If[ 
+          MissingQ[p], 
+          p,
+          Table[ 
+            \[ScriptP][a] -> 
+              (GaugeTransform[r,s][\[ScriptP][a]] /. p /. gaugeVals), 
+            {a,Rank[cat]}
+          ]
+        ],
       "SkipCheck" -> True
     ]
   ];
