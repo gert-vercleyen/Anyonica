@@ -444,7 +444,7 @@ GaugeSymmetryEquivalentQ[ { r_?MatrixQ, h_?MatrixQ }, opts:OptionsPattern[] ][ s
 
           rank =
             Length[h] -
-            Count[ h, row_ /; MatchQ[ row, { 0 .. } ] ];
+            Count[ Normal @ h, { 0 .. } ];
 
           divRHS = 
               If[ numericQ, N[ #, { Infinity, sd } ]&, Identity ] @
