@@ -401,9 +401,9 @@ CheckPivotalEquations[ ring_, fSymbols_, pSymbols_, opts:OptionsPattern[] ] :=
     d = CC[ring];
     p = \[ScriptP];
 
-    If[ check[p[1]/.pSymbols] =!= 1, Return @ { False, p[1] == 1 } ];
-
     check = OptionValue["PreEqualCheck"];
+
+    If[ check[p[1]/.pSymbols] =!= 1, Return @ { False, p[1] == 1 } ];
 
     sF =
       SparseArray[
