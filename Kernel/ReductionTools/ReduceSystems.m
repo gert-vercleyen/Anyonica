@@ -47,15 +47,15 @@ Package["Anyonica`"]
 PackageExport["ReduceBinomialSystem"]
 
 ReduceBinomialSystem::usage =
-"ReduceBinomialSystem[binomials,vars] returns an association containing (1) a reduced set of polynomials under" <>
-"the assumption none of the variables are 0, (2) a boolean expression encoding the assumptions on the variables, and (3) assignments of variables in terms of " <>
-"those that appear in the reduced polynomials.";
+  "ReduceBinomialSystem[binomials,vars] returns an association containing (1) a reduced set of polynomials under" <>
+  "the assumption none of the variables are 0, (2) a boolean expression encoding the assumptions on the variables, and (3) assignments of variables in terms of " <>
+  "those that appear in the reduced polynomials.";
 
 ReduceBinomialSystem::wrongvarsformat =
-"`1` should be a list of variables";
+  "`1` should be a list of variables";
 
 ReduceBinomialSystem::wrongeqnsformat =
-"`1` should be a list of binomial equations";
+  "`1` should be a list of binomial equations";
 
 Options[ReduceBinomialSystem] :=
     Options[ ReduceBinSysHermite ];
