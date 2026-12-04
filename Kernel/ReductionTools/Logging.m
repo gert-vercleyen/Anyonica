@@ -39,7 +39,7 @@ PrintLog::cantcreatedirectory =
 Options[PrintLog] =
   {
     "Directory" -> "Home",
-    "FileName" -> "ISODateTime"
+    "FileName" -> "DateTime"
   };
 
 SetAttributes[ PrintLog, HoldAllComplete ];
@@ -48,10 +48,7 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
   Module[{ dir, dataDir, dateString },
     dir = OptionValue["Directory"];
     dateString = 
-      (StringDrop[#,6]&) @
-      (StringDrop[#,-3]&) @ 
-      StringReplace[":"->"-"] @
-      DateString["ISODateTime"];
+      DateString[ { "Year", "-", "Month", "-", "Day", "T", "Hour", "_", "Minute", "-", "Second" }];
     Which[
       dir == "Home"
       ,
@@ -82,7 +79,7 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
       
       fileName =
         If[
-          ovfn === "ISODateTime",
+          ovfn === "DateTime",
           StringReplace[
             FileNameJoin @ { dir, "WLLOG_" <> dateString <> ".nb" },
             ":" -> "-"
@@ -1884,11 +1881,10 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "PHSI:symmetries", { id_, symmetries_,
     ];
   ];
 
-
-MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, pols_, var_, optionList_ } ] :=
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, systems_, optionList_ } ] :=
   Module[ { fn1 },
     fn1 = dataFileName[ id, dir, "RBLArguments" ];
-    safeExport[ fn1, { pols, var, optionList } ];
+    safeExport[ fn1, { systems, optionList } ];
 
     AddCell[
       fileName,
@@ -1897,11 +1893,76 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:init", { id_, pols_, var_, option
         id,
         dir,
         "ReduceByLinearity",
-        { "Polynomials", "Var" },
+        { "Systems" },
         optionList,
         fn1
       ]
     ];
+  ];
+
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:rules", { id_, rules_, nSplits_ } ] :=
+  Module[ { fn1, ruletopol, nicerules },
+    ruletopol[ rule_ ] :=
+      { rule[[1]], rule[[2]], rule[[3]]*rule[[4]]+rule[[5]]};
+
+    fn1 = dataFileName[ id, dir, "LinearRules" ];
+    safeExport[ fn1, ruletopol/@rules ];
+
+    nicerules[allrules_] :=  
+      Module[{strRule},
+        strRule[rule_]:=
+            "\t"<>
+            StringReplace[
+              ToString @ InputForm[ rule[[3]] -> -rule[[5]]/rule[[4]] ],
+              "*" -> " " 
+            ];
+
+        StringJoin[ 
+          "{\n",
+          StringRiffle[strRule/@allrules,",\n"],
+          "\n}"
+        ]
+      ];
+
+
+    AddCell[
+      fileName,
+      nbo,
+      Cell[
+        TextData[{
+          inputStyle[ "Solving " <> ToString[ Length @ rules ] <> " " ], 
+          hyperlinkBox[ "polynomials", fn1 ],
+          inputStyle[ 
+            StringJoin[ 
+              " with disjoint variables. Solutions:\n",
+              nicerules[rules], 
+              "\n",
+              ToString[ nSplits ],
+              " denominators can be zero: ",
+              ToString[ 2^nSplits ],
+              " cases."
+            ]
+          ]
+        }],
+        "Text",
+        CellTags -> { id, "Info" }
+      ]
+    ];
+  ];
+
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:no_solutions", { id_ } ] :=
+  AddCell[
+    fileName,
+    nbo,
+    Cell[
+      TextData[{
+        inputStyle[
+          "The system has no solutions: a polynomial that has to vanish is non-zero, or an assumption is false."
+        ]
+      }],
+      "Text",
+      CellTags -> { id, "Info" }
+    ]
   ];
 
 MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBL:pol_problem", { id_, pol_, pols_ } ] :=
@@ -2098,10 +2159,10 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBS:results", { id_, results_, time_ 
     ]
   ];
 
-MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:init", { id_, eqns_, vars_, optionlist_ } ] :=
+MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:init", { id_, eqns_, vars_, optionList___ } ] :=
   Module[{fn},
     fn = dataFileName[ id, dir, "RBSVHDArguments" ];
-    safeExport[ fn1, { equations, vars, optionList } ];
+    safeExport[ fn, { eqns, vars, optionList } ];
     AddCell[
       fileName,
       nbo,
@@ -2109,11 +2170,11 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:init", { id_, eqns_, vars_, op
         id,
         dir,
         "ReduceBinSysHermite",
-        { eqns, vars },
-        optionlist,
+        { "Equations", "Variables" },
+        optionList,
         fn
       ]
-    ]
+    ];
   ];
 
 MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:hermitestart", { id_, var_ } ] :=
@@ -2124,11 +2185,7 @@ MyNotebookPrint[ dir_, fileName_, nbo_ ][ "RBSVHD:hermitestart", { id_, var_ } ]
       TextData[{
         inputStyle[ 
           "Started computing HermiteDecomposition using "<>
-          If[ 
-            var === None, 
-            "SparseHermiteDecomposition via JLINK.",
-            "external Julia session with OSCAR."
-           ] 
+          "SparseHermiteDecomposition via JLINK."
         ]
       }],
       "Text",

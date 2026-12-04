@@ -63,15 +63,6 @@ SetAttributes[ SMT, Listable ];
 FusionRing /: SMT[ r_FusionRing?FusionRingQ ] :=
   SymbolicMultiplicationTable[ r ];
 
-
-PackageExport["Names"]
-
-Names::usage =
-  "Names[ring] returns a list of possible names of the fusion ring.";
-(*  " The possible names of a fusion ring can set upon initialization by adding the option \"Names\"->{...} or afterwards by issuing ring[\"Names\"] = {...}";*)
-
-SetAttributes[ Names, Listable ];
-
 FusionRing /: Names[ r_FusionRing?FusionRingQ ] :=
   r["Names"];
 
@@ -390,7 +381,7 @@ PackageExport["FormalCode"]
 
 FormalCode::usage =
   "FormalCode[ring] returns a 4-tuple that uniquely classifies the ring.";
-(*  "The first 3 numbers are the Rank, Multiplicity, and Number of non-selfdual particles, while the 4th is the position in the list of rings with common first 3 numbers, sorted by amount of nonzero structure constants and Barcode.";*)
+(*  "The first 3 numbers are the Rank, Multiplicity, and Number of non-selfdual particles, while the 4th is arbitrary *)
 
 SetAttributes[ FormalCode, Listable ];
 
@@ -411,53 +402,6 @@ FusionRing /: FC[ r_FusionRing?FusionRingQ ] :=
 (* If the ring does not have a barcode, either construct a new ring that does have one or never add the info to the
    ring in the first place.
  *)
-PackageExport["Barcode"]
-
-Barcode::usage =
-  "Barcode[ring] returns a number associated to the set of rings obtained by permuting the elements of ring."<>
-  "It equals the maximum of the numbers obtained flattening each multiplication table and interpreting the lists " <>
-  "of integers as digits of an integer in base Multiplicity[ring] + 1. It is therefore an invariant under" <>
-  "permutation of the elements of a ring and for rings with equal multiplicity it uniquely determines the " <>
-  "structure of a ring.";
-
-SetAttributes[ Barcode, Listable ];
-
-FusionRing /: Barcode[ r_FusionRing?FusionRingQ ] :=
-  Which[
-    r["Barcode"] =!= Missing[]
-    ,
-    r["Barcode"],
-    True
-    ,
-    Module[{ sRing, qds,permutations},
-      sRing =
-        FusionRing[
-          "MultiplicationTable" -> PermuteMultTab[ MT[r], PermVecSDConj[r] ]
-        ];
-
-      qds =
-        Rest @ FPDims[ sRing ]; (* 1 should be left alone *)
-
-      permutations =
-        Prepend[1] @* Flatten /@
-        Tuples[ Permutations /@ (GatherBy[ Range[ Rank[r] - 1 ], qds[[#]]& ] + 1) ];
-
-      Max[ multTabCode[ PermuteMultTab[ MT[sRing], # ], Mult[r] ]& /@ permutations ]
-    ]
-  ];
-
-(* multTabCode assigns a number to a fusion ring based on the multiplication table. This
-   number is unique per multiplication table but not invariant under permutations of the
-   elements. The function barcode will then take the maximum of these numbers to make it
-   independent of choice of basis.
-  *)
-
-multTabCode[ mat_List, mult_ ] :=
-  FromDigits[ Flatten[ mat ], mult + 1 ];
-
-multTabCode[ ring_FusionRing?FusionRingQ ] :=
-  multTabCode[ MT @ ring, Mult @ ring ];
-
 
 PackageExport["SubFusionRings"]
 
@@ -516,6 +460,8 @@ PackageExport["SFR"]
 SFR::usage = 
   "Shorthand for SubFusionRings";
 
+SFR = SubFusionRings;
+
 PackageExport["InjectionForm"]
 
 InjectionForm::usage =
@@ -524,18 +470,15 @@ InjectionForm::usage =
 
 InjectionForm[ ring_FusionRing?FusionRingQ, subring_FusionRing?FusionRingQ ] :=
   Module[{ mt, rs, mts, equivTable,	permutation, possiblePerms },
-    mt =
-    MT @ ring;
-    rs =
-    Rank @ subring;
-    mts =
-    MT @ subring;
+    mt  = MT @ ring;
+    rs  = Rank @ subring;
+    mts = MT @ subring;
 
     equivTable =
-    SelectFirst[
-      SubRingTables[ mt ],
-      EquivalentMultiplicationTableQ[ mts, #["MultTab"] ]&
-    ];
+      SelectFirst[
+        SubRingTables @ mt ,
+        EquivalentMultiplicationTableQ[ mts, #["MultTab"] ]&
+      ];
 
     If[
       MissingQ[equivTable],
@@ -543,21 +486,21 @@ InjectionForm[ ring_FusionRing?FusionRingQ, subring_FusionRing?FusionRingQ ] :=
     ];
 
     possiblePerms =
-    With[ { diagonalChannels = Rest[ Count[ x_/; x > 0 ] /@ Diagonal[ # ] ]& },
-      Prepend[1] /@ (
-        AllPermutations[
-          diagonalChannels[ mts ],
-          diagonalChannels[ equivTable["MultTab"] ]
-        ] + 1
-      )
-    ];
+      With[ { diagonalChannels = Rest[ Count[ x_/; x > 0 ] /@ Diagonal[ # ] ]& },
+        Prepend[1] /@ (
+          AllPermutations[
+            diagonalChannels[ mts ],
+            diagonalChannels[ equivTable["MultTab"] ]
+          ] + 1
+        )
+      ];
 
     permutation =
-    FirstCase[ possiblePerms, s_/; mts[[s,s,s]] == equivTable["MultTab"] ];
+      FirstCase[ possiblePerms, s_/; mts[[s,s,s]] == equivTable["MultTab"] ];
 
     Association @@
     Thread[
-      Range[ rs ] -> equivTable["Subset"][[permutation]]
+      permutation -> equivTable["Subset"]
     ]
   ];
 
@@ -565,7 +508,7 @@ InjectionForm[ ring_FusionRing?FusionRingQ, subring_FusionRing?FusionRingQ ] :=
 PackageExport["SubFusionRingQ"]
 
 SubFusionRingQ::usage =
-  "SubFusionRingQ[ ring, subRing ] returns True if subRing is a sub-ring of ring.";
+  "SubFusionRingQ[ ring, subRing ] returns True if subRing is a proper Fusion sub-ring of ring.";
 
 SubFusionRingQ[ ring_FusionRing, subring_FusionRing ] :=
   With[ { subrings = SubFusionRings[ring][[;;,2]] },
@@ -1055,16 +998,18 @@ PackageExport["UG"]
 UG::usage = 
   "Shorthand for UniversalGrading."
 
-
-PackageExport["AllGradings"]
-
-AllGradings::usage = 
-  "AllGradings[ r ] returns all possible gradings of the fusion ring r.";
+UG = UniversalGrading;
 
 PackageExport["FusionRingCommutator"]
 
 FusionRingCommutator::usage =
   "FusionRingCommutator[ ring, subRing ] returns the commutator of subRing in ring.";
+  
+FusionRingCommutator::noncommutativering = 
+  "FusionRingCommutator only works for commutative fusion rings."
+
+FusionRingCommutator::notsubring = 
+  "`1` should be a fusion sub-ring of `2`"
 
 FusionRingCommutator[ ring_FusionRing, subRing_List ] :=
   Which[

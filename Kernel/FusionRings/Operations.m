@@ -50,16 +50,12 @@ PermutedRing[ r_FusionRing?FusionRingQ, perm_List ] :=
     Sequence[
       "MultiplicationTable"         -> newMultTab,
       "Names"                       -> Names[r],
-      "ElementsName"                -> ElementsName[r],
+      "ElementsName"                -> r["ElementsName"],
       "ElementNames"                -> ElementNames[r],
-      "Barcode"                     -> Barcode @ r,
       "FormalParameters"            -> FC @ r,
       "DirectProductDecompositions" -> r["DirectProductDecompositions"],
       "SubFusionRings"              -> PermuteSubRingParticles[ r["SubFusionRings"], properPerm ],
       "QuantumDimensions"           -> FPDims[r][[ properPerm ]],
-      "SMatrices"                   -> NormalizedSMatrices[r][[ ;;, properPerm, properPerm ]],
-      "TwistFactors"                -> TwistFactors[r][[ ;;, properPerm ]],
-      "ModularData"                 -> PermuteModularData /@ ModularData[r],
       "Characters"                  -> FusionRingCharacters[r][[;;,properPerm]]
     ]
   ]
@@ -140,7 +136,7 @@ Options[SortedRing] =
   { "SortBy" -> "FPDims" };
 
 SortedRing[ r_FusionRing?FusionRingQ, OptionsPattern[] ] :=
-  With[{
+  Module[{
     permVec =
       Which[
         OptionValue["SortBy"] == "Selfdual-Conjugates"
@@ -149,7 +145,7 @@ SortedRing[ r_FusionRing?FusionRingQ, OptionsPattern[] ] :=
         ,
         OptionValue["SortBy"] == "Conjugates-Selfdual"
         ,
-        PermVecSDConj[r]//Reverse
+        PermVecSDConj[r]//Reverse//RotateRight
         ,
         True,
         PermVecQD[r]
@@ -180,8 +176,8 @@ PermVecQD[r_FusionRing?FusionRingQ, OptionsPattern[] ] :=
     Prepend[
       If[ OptionValue["Order"] == "Increasing",
         Identity,
-        Reverse
-      ] @ SortBy[ range, N[ qds[[#]], 100 ]& ],
+        RotateLeft @* Reverse
+      ] @ SortBy[ range, InfN[ qds[[#]], 100 ]& ],
       1
     ]
   ];
@@ -191,16 +187,16 @@ PackageScope["PermVecSDConj"]
 (* Based on anti-particles *)
 Options[PermVecSDConj] = Options[PermVecQD];
 PermVecSDConj[r_FusionRing?FusionRingQ, OptionsPattern[]] :=
-  Module[{ apmat = AntiparticleMatrix[r], qds = FPDims[r], pairs, sdpos, nsdpos, qdSort},
+  Module[{ apmat = AntiparticleMatrix[r], qds = FPDims[r], pairs, qdSort},
     pairs =
       DeleteCases[ {1,1} ] @
       DeleteDuplicates[
-        SortBy[ #, Function[ x, N[ qds[[x]], { Infinity, 16 } ] ] ]& /@
+        SortBy[ #, Function[ x, InfN[ qds[[x]], 100 ] ] ]& /@
         Position[ apmat, 1 ]
       ];
 
     qdSort[ l_List ] :=
-      SortBy[ l, qds[[#]]& ];
+      SortBy[ l, InfN[qds[[#]],100]& ];
 
     If[ OptionValue["Order"] == "Increasing",
       Identity,
@@ -210,7 +206,7 @@ PermVecSDConj[r_FusionRing?FusionRingQ, OptionsPattern[]] :=
     Flatten[
       Join[
         qdSort @ Cases[ pairs, { a_Integer, a_Integer } :> a ],
-        qdSort /@ SortBy[ Cases[ pairs, {a_Integer,b_Integer}/; a != b], Max @ N[ qds[[#]], 100000 ] & ]
+        qdSort /@ SortBy[ Cases[ pairs, {a_Integer,b_Integer}/; a != b], Max @ InfN[ qds[[#]], 100 ] & ]
       ]
     ]
   ];
@@ -239,11 +235,11 @@ Options[TensorProduct];
 
 Unprotect[TensorProduct];
 
-Options[TensorProduct] =
+Options[TensorProduct] :=
 Join[
   Options[FusionCategory],
   Options[FusionRing],
-  { "SimplifyBy" -> Identity }
+  { "SimplifyBy" -> RootReduce }
 ];
 
 FusionRing /: TensorProduct[ ring1:FusionRing[_], ring2:FusionRing[_], opts:OptionsPattern[] ] :=
@@ -254,9 +250,7 @@ FusionRing /: TensorProduct[ ring1:FusionRing[_], ring2:FusionRing[_], opts:Opti
 FusionRing /: TensorProduct[ ring1:FusionRing[_], ring2:FusionRing[_], rings__, opts:OptionsPattern[] ] :=
   TensorProduct[ TensorProduct[ ring1, ring2, opts ] , rings, opts ];
 
-(* For legacy reasons *)
-DirectProduct =
-  TensorProduct;
+Protect[TensorProduct]
 
 PackageExport["ReplaceByKnownRing"]
 
@@ -275,7 +269,7 @@ ReplaceByKnownRing[ ring_ ] :=
 
     If[ MissingQ[equivRing], Return @ ring ];
 
-    PermutedRing[ equivRing, WhichPermutation[ ring, equivRing ] ]
+    PermutedRing[ equivRing, WhichPermutation[ equivRing, ring ] ]
 
   ];
 

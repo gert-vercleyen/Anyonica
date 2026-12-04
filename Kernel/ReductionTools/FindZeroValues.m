@@ -27,6 +27,7 @@ FindZeroValues::emptylistofvariables =
 Options[ FindZeroValues ] :=
   Join[
     {
+      "PreEqualCheck" -> RootReduce,
       "FindZerosBy" -> "Logic",
       "InvertibleMatrices" -> {},
       "Equivalences" -> {}
@@ -61,12 +62,13 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
     {
       regMats, simpleEqns, simpleVars, revertVars, simpleMats, b, procID,
       result, absTime, proposition, knowns, equivs, reducedVars, AddExtraInfo,
-      preProp, binEqns, sumEqns, trivialVars, eRules, reducedMats, reducedEqns,
-      simpleERules, remainingVars, FilterSolutions, trivialVarsFromMats, trivialVarsFromEquivalences,
-      properEquivalences, allsatSolutions, replaceTrivialVars, reducedERules, dEquiv
+      preProp, binEqns, sumEqns, trivialVars, eRules, reducedMats,
+      simpleERules, remainingVars, FilterSolutions, trivialVarsFromEquivalences,
+      properEquivalences, allsatSolutions, replaceTrivialVars, reducedERules, 
+      dEquiv, repsOfVars
     },
-    regMats = OptionValue["InvertibleMatrices"];
-    eRules  = OptionValue["Equivalences"];
+    regMats  = OptionValue["InvertibleMatrices"];
+    eRules   = OptionValue["Equivalences"];
 
     procID = ToString @ Unique[];
 
@@ -88,7 +90,12 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
         { trivialVarsFromEquivalences, properEquivalences } = 
           BinSplit[ simpleERules, Last[#] === 1& ];
 
-        reducedMats = simpleMats/.Dispatch[simpleERules];
+        reducedMats = 
+          Replace[ 
+            simpleMats/.Dispatch[simpleERules],
+            n_?NumericQ :> If[ TrueQ[ check[n == 0] ], 0, 1 ],
+            {3}
+          ];
 
         trivialVars = 
           Union @ 
@@ -104,7 +111,7 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
           replaceTrivialVars;
 
         If[
-          MemberQ[False] @ PermanentConditions @ reducedMats,
+          MemberQ[False] @ PermanentConditions[b] @ reducedMats,
           printlog["FZV:non_invertible_matrix", { procID, reducedMats }];
           Throw @ { }
         ];
@@ -125,15 +132,34 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
           Throw @ { { } }
         ];
 
-        If[ 
-          OptionValue["FindZerosBy"] == "JuliaPicoSAT"
-          ,
-          Print["Not implemented yet."]; Abort[];
-        ];
-
         { binEqns, sumEqns } =  BinomialSplit @ simpleEqns;
 
         dEquiv = Dispatch @ properEquivalences;
+
+        (*
+        (* 
+          TODO: only check agains sumeqns that weren't used 
+          to find zero values *)
+
+        sumSubsetPos = 
+          With[{
+            reducedEqns  = DeleteCases[True] @ ReduceMonomials @ sumEqns
+            },
+            Switch[ func,
+              "LeafCount"
+              ,
+              LeafCountEqnsPos[ reducedEqns, par ]
+              ,
+              "SolutionCount"
+              ,
+              SolutionCountEqnsPos[ reducedEqns, x, par ]
+              ,
+              "TermCount"
+              ,
+              TermCountEqnsPos[ reducedEqns, par ]
+            ]
+          ];
+        *)
 
         (* Convert the equations to a proposition. The equivalences only hold up to non-zero
            factors, so they may never be substituted in the equations themselves: equivalent
@@ -166,6 +192,11 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
         (* Returns the list of ALL variables that are 0 for a given solution of the proposition:
            every member of an equivalence class takes the value of the representative of
            that class, not just the representative itself. *)
+        (* The representative (or 1) of each variable does not depend on the solution, so it is
+           computed once instead of once per solution *)
+        repsOfVars =
+          replaceTrivialVars[ simpleVars/.dEquiv ];
+
         AddExtraInfo[ sol_ ] :=
           With[
             { values =
@@ -178,7 +209,7 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
             },
             SortBy[First] @
             Cases[
-              Thread[ simpleVars -> ( replaceTrivialVars[ simpleVars/.dEquiv ]/.values ) ],
+              Thread[ simpleVars -> ( repsOfVars/.values ) ],
               Rule[ var_, False ] :> Rule[ var, 0 ]
             ]
           ];
@@ -207,16 +238,20 @@ FindZeroValues[ eqns_, vars_, opts:OptionsPattern[] ] :=
           Map[
             AddExtraInfo,
             Switch[ OptionValue["FindZerosBy"],
-              "Logic", AddOptions[opts][BooleanZeroValues],
-              "Reduce", ZeroValuesFromReduce,
-              "CCode",  CCodeZeroValues
+              "Logic", 
+                AddOptions[opts][BooleanZeroValues][ 
+                  BooleanMinimize @ #1, 
+                  #2 
+                ]& ,
+              "CCode",  
+                CCodeZeroValues
             ] @@
             { proposition, remainingVars }
           ];
 
         printlog["FZV:allsat_solutions", { procID, allsatSolutions } ];
 
-        ReplaceAll[ 
+        ReplaceAll[
           FilterSolutions @ allsatSolutions,
           revertVars
         ]
@@ -253,11 +288,10 @@ SumEqnsToProp[ eqns_, equivs_, trivVars_, x_, opts:OptionsPattern[] ] :=
     {
       func = OptionValue["SumSubsetFunction"],
       par  = OptionValue["SumSubsetParameter"],
-      simplifications = 
-        Dispatch[ Join[ Thread[ trivVars -> True ], equivs/. Thread[ trivVars -> True ] ] ],
-      reducedEqns  = DeleteCases[True] @ ReduceMonomials @ eqns
+      trivRules = Dispatch @ Thread[ trivVars -> 1 ],
+      reducedEqns  = DeleteCases[True] @ eqns
     },
-    EqnsToProp[
+    BinEqnsToProp[
       Switch[ func,
         "LeafCount"
         ,
@@ -271,7 +305,13 @@ SumEqnsToProp[ eqns_, equivs_, trivVars_, x_, opts:OptionsPattern[] ] :=
         ,
         TermCountEqns[ reducedEqns, par ]
       ],
-      simplifications
+      ReplaceAll[
+        Dispatch @
+        Join[
+          Thread[ trivVars -> 1 ],
+          Map[ First[#] -> ( Last[#]/.trivRules )&, equivs ]
+        ]
+      ]
     ]
   ];
 
@@ -280,9 +320,28 @@ LeafCountEqns[ eqns_, par_ ] :=
     MinimalBy[ eqns, LeafCount, Ceiling[ Length[eqns] * p ] ]
   ];
 
+LeafCountEqnsPos[ eqns_, par_ ] :=
+  With[ { p = If[ par === "Default", .3, par ] },
+    MinimalBy[ 
+      Thread[ Range @ Length @ eqns -> eqns ], 
+      LeafCount, 
+      Ceiling[ Length[eqns] * p ] 
+    ][[;;,1]]
+  ];
+
 SolutionCountEqns[ eqns_, x_, par_ ] :=
   With[{ p = If[ par === "Default", .3, par ] },
     MinimalBy[ eqns, CountSumSol[x], Ceiling[ Length[eqns] * p ] ]
+  ];
+
+
+SolutionCountEqnsPos[ eqns_, x_, par_ ] :=
+  With[{ p = If[ par === "Default", .3, par ] },
+    MinimalBy[ 
+      Thread[ Range @ Length @ eqns -> eqns ], 
+      CountSumSol[x] @* Last, 
+      Ceiling[ Length[eqns] * p ] 
+    ][[;;,1]]
   ];
 
 CountSumSol[x_][ eqn_ ] :=
@@ -306,6 +365,15 @@ TermCountEqns[ eqns_, par_ ] :=
     Select[
       eqns,
       nTerms[#] <= p &
+    ]
+  ];
+
+TermCountEqnsPos[ eqns_, par_ ] :=
+  With[
+    { p = If[ par === "Default", 3, par  ] },
+    Select[
+      Range @ Length @ eqns,
+      nTerms[eqns[[#]]] <= p &
     ]
   ];
 
@@ -399,11 +467,17 @@ OnlyOne[ args__ ] :=
   	And @@ MapAt[ Not, Not /@ { args }, { i } ], { i, Length @ {args} }
   ];
 
-NotOnlyOne[ args__ ] := BooleanMinimize @ Not @ OnlyOne[args] ;
+(* Returns a proposition that is True iff the number of arguments that are True
+   is different from 1, i.e. each argument that is True implies that at least one of the other
+   arguments is True. *)
+NotOnlyOne[ args__ ] :=
+  With[ { l = { args } },
+    And @@ Table[ Or @@ MapAt[ Not, l, i ], { i, Length @ l } ]
+  ];
 
-IntToBool[1]  := True;
-IntToBool[0]  := False;
-IntToBool[x_] := x;
+IntToBool[ x_?NumericQ ]  := !TrueQ[ x == 0];
+IntToBool[ x_And ]  := IntToBool /@ x;
+IntToBool[ x_ ] := x;
 
 PackageScope["BooleanZeroValues"]
 
@@ -413,6 +487,7 @@ Options[BooleanZeroValues] :=
 BooleanZeroValues[ prop_, remainingVars_, opts:OptionsPattern[] ] :=
   Module[
     { instances, procID, result, time },
+    procID = ToString @ Unique[];
 
     printlog["BZV:init",{procID,prop,remainingVars,{opts}}];
 
@@ -430,7 +505,7 @@ BooleanZeroValues[ prop_, remainingVars_, opts:OptionsPattern[] ] :=
         If[
           !MatchQ[ instances, { { __?BooleanQ }.. } ]
           ,
-          {} 
+          Return @ {} 
         ];
 
         Thread[ remainingVars -> # ]& /@
@@ -440,17 +515,6 @@ BooleanZeroValues[ prop_, remainingVars_, opts:OptionsPattern[] ] :=
     result
 
   ];
-
-ZeroValuesFromReduce[ prop_, reducedVars_ ] :=
-  SolveUsingReduce[
-    Join[
-      PropToEqns @ prop,
-      Thread[ 0 <= reducedVars <= 1 ]
-    ],
-    reducedVars,
-    Integers
-  ]//
-  ReplaceAll[ {HoldPattern[a_->0]:>a->False, HoldPattern[a_->1]:>a->True } ];
 
 CCodeZeroValues[ prop_, reducedVars_ ] :=
   SolveDiophantineSystem[ PropToEqns @ prop, reducedVars, { 0, 1 } ]//
@@ -536,7 +600,7 @@ ReduceViaLogic[ proposition_, OptionsPattern[] ] :=
 
     UpdateEquivalences[ { prop_, knowns_, equivs_ } ] :=
       With[ { newEquivs = FindEquivs @  prop },
-        { prop/.Dispatch[newEquivs], knowns, Join[ equivs/.Dispatch[newEquivs], newEquivs ] }
+        { prop/.Dispatch[newEquivs],  knowns, Join[ equivs/.Dispatch[newEquivs], newEquivs ] }
       ];
 
     RepeatedUpdateEquivalences =
@@ -603,25 +667,56 @@ ReduceViaLogic[ proposition_, OptionsPattern[] ] :=
         Composition @@ 
         { simplify4, simplify3, simplify2, simplify1 }[[-lSymp;;]];
 
-      MapAt[
-        BooleanMinimize
-        ,
-        combinedSimplify @ { proposition, { }, { } } 
-        ,
-        { 1 }
-      ]
+      combinedSimplify @ { proposition, { }, { } }
   ];
 
 
 MatsToProposition[b_][ matList_ ] :=
-  And @@ ( MatProp[b] /@ matList );
+  And @@ ( MatProp[b] /@ DeleteDuplicates[matList] );
 
+(* MatProp[b][mat] returns the proposition that states that there is a permutation s for which
+   none of the entries mat[[i,s[i]]] is zero.
+
+   For a matrix whose entries are 0, 1, or a variable b[i] this is done without the permanent
+   (a sum of n! terms that then has to be converted from DNF to CNF). By the Frobenius-Koenig
+   theorem such a permutation exists if and only if the matrix has no s x t submatrix of zeros
+   with s + t = n + 1. *)
 MatProp[ b_ ][ mat_ ] :=
-  With[ { p = Permanent @ mat }, 
-    If[ 
-      TrueQ[ (p /.b[_] -> 0 ) > 0 ],
-      True,
-      BooleanConvert[ ReduceMonomials @ p /. { Times -> And, Plus -> Or } , "CNF" ] 
+  If[
+    ZeroOneVarMatrixQ[b][mat]
+    ,
+    PerfectMatchingProp @ mat
+    ,
+    With[ { p = Permanent @ mat },
+      If[
+        TrueQ[ (p /.b[_] -> 0 ) > 0 ],
+        True,
+        BooleanConvert[ ReduceMonomials @ p /. { Times -> And, Plus -> Or } , "CNF" ]
+      ]
+    ]
+  ];
+
+ZeroOneVarMatrixQ[ b_ ][ mat_ ] :=
+  SquareMatrixQ[ mat ] && MatchQ[ mat, { { ( 0 | 1 | b[_] ) .. } .. } ];
+
+PerfectMatchingProp[ mat_ ] :=
+  With[ { n = Length @ mat },
+    If[ (* There is a permutation that only meets entries equal to 1 *)
+      Permanent[ Replace[ mat, { 1 -> 1, _ -> 0 }, { 2 } ] ] > 0
+      ,
+      True
+      ,
+      With[ { boolMat = Replace[ mat, { 0 -> False, 1 -> True }, { 2 } ] },
+        And @@
+        DeleteDuplicates @
+        Flatten @
+        Table[
+          Or @@ Union @ Flatten @ boolMat[[ rows, cols ]],
+          { s, n },
+          { rows, Subsets[ Range @ n, { s } ] },
+          { cols, Subsets[ Range @ n, { n + 1 - s } ] }
+        ]
+      ]
     ]
   ];
 
@@ -632,8 +727,20 @@ ReduceMonomials[ expr_ ] :=
   ReplaceAll[ Times[ a_?NumericQ, b__ ] :> Times[b] ];
 
 
-PermanentConditions[ mats_List ] :=
+PermanentConditions[ b_ ][ mats_List ] :=
   Map[
-    ( Expand[Permanent[#]] != 0 )&,
-    mats
+    PermanentCondition[b],
+    DeleteDuplicates @ mats
+  ];
+
+(* If the entries are 0, 1, or a variable, no terms of the permanent can cancel. The permanent is
+   then identically zero if and only if the (numeric) permanent of the pattern of non-zero entries
+   is zero, so there is no need to expand a symbolic permanent with n! terms. *)
+PermanentCondition[ b_ ][ mat_ ] :=
+  If[
+    ZeroOneVarMatrixQ[b][mat]
+    ,
+    Permanent[ Replace[ mat, { 0 -> 0, _ -> 1 }, { 2 } ] ] != 0
+    ,
+    Expand[ Permanent[ mat ] ] != 0
   ];

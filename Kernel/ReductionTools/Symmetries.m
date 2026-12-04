@@ -309,11 +309,11 @@ GaugeSymmetryEquivalentQ::symnotmultiplicative =
 
 Options[GaugeSymmetryEquivalentQ] =
   {
-    "SimplifyBy" -> Identity,
+    "SimplifyBy" -> RootReduce,
     "Numeric" -> False,
     "Accuracy" -> 64,
     "UnitaryEquivalence" -> False,
-    "PreEqualCheck" -> Identity,
+    "PreEqualCheck" -> RootReduce,
     "GaugeInvariants" -> {}
   };
 
@@ -363,12 +363,14 @@ TrivialGaugeSymmetryEquivalentQ[ opts:OptionsPattern[] ][ sol1_, sol2_ ] :=
         OptionValue["Numeric"],
         Not[ TrueQ[ InfN[ #1 - #2, OptionValue["Accuracy"] ] == 0 ] ]&,
         Not[ TrueQ[ OptionValue["SimplifyBy"][ #1 - #2 ] == 0 ] ]&
-      ]
+      ],
+      s1 = Values @ sol1,
+      s2 = Values @ sol2
     },
     Catch[ (* Throw False immediately when 2 different values are encountered *)
       MapThread[
         If[ differentQ[ #1, #2 ], Throw @ False ]&, 
-        { sol1, sol2 }
+        { s1, s2 }
       ];
       True
     ]
@@ -380,7 +382,7 @@ GaugeSymmetryEquivalentQ[ gaugeMatrix_?MatrixQ, opts:OptionsPattern[] ][ sol1_, 
 GaugeSymmetryEquivalentQ[ { r_?MatrixQ, h_?MatrixQ }, opts:OptionsPattern[] ][ sol1_, sol2_ ] :=
   Module[{
       rank, numericQ, sd, simplify, values1, values2, unitaryGaugeQ, differentAbsQ,
-      preEqCheck, expRHS, NonOneCoeff,noc, procID, time, result, invariants
+      preEqCheck, expRHS, NonOneCoeff,noc, procID, time, result, invariants, divRHS
     },
     procID =
       ToString @ Unique[];
@@ -442,7 +444,7 @@ GaugeSymmetryEquivalentQ[ { r_?MatrixQ, h_?MatrixQ }, opts:OptionsPattern[] ][ s
 
           rank =
             Length[h] -
-            Count[ h, row_ /; MatchQ[ row, { 0 .. } ] ];
+            Count[ Normal @ h, { 0 .. } ];
 
           divRHS = 
               If[ numericQ, N[ #, { Infinity, sd } ]&, Identity ] @
@@ -574,7 +576,14 @@ CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
       ];
 
     result
-  ]
+  ]; 
+
+CompleteInvariant[ cat_FusionCategory, ops:OptionsPattern[] ] := 
+  Module[{zeros},
+    zeros = Cases[ FSymbols @ cat, HoldPattern[_->0] ];
+
+    AddOptions[ops][CompleteInvariant][FusionRing @ cat, "Zeros"->zeros]
+  ];
 
 
 PackageExport["DeleteEquivalentSolutions"]
@@ -592,13 +601,15 @@ DeleteEquivalentSolutions::differentzeros =
   "Gather these solutions via GroupBy, or GatheBy and evaluate DeleteEquivalentSolutions on each set.";
 
 Options[DeleteEquivalentSolutions] :=
-  Union[
-    Options[GaugeSymmetryEquivalentQ],
-    {
-      "PreEqualCheck" -> Identity,
-      "Numeric" -> False,
-      "Accuracy" -> 64
-    }
+  DeleteDuplicatesBy[
+    Join[
+      {
+        "PreEqualCheck" -> RootReduce,
+        "Numeric" -> False,
+        "Accuracy" -> 64
+      },
+      Options[GaugeSymmetryEquivalentQ] ],
+    First
   ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
@@ -666,6 +677,8 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
     result
   ];
 
+PackageScope["intersectingQ"]
+
 intersectingQ[ l1_List, l2_List, check_ ] :=
   Catch[
     Do[
@@ -678,8 +691,8 @@ Options[DeleteGaugeEquivalentSolutions] :=
   {
     "Accuracy" -> 64, 
     "Numeric" -> False, 
-    "PreEqualCheck" -> Identity, 
-    "SimplifyBy" -> Identity 
+    "PreEqualCheck" -> RootReduce, 
+    "SimplifyBy" -> RootReduce
   }
     
 DeleteGaugeEquivalentSolutions[ soln_, invariants_, opts:OptionsPattern[] ] :=
@@ -983,11 +996,6 @@ GaugeSplitTransform[ ring_, opts:OptionsPattern[] ] :=
 
       symbolsWithZeros =  Join @@ getSymbols @ ring;
 
-      If[ (* Trivial Ring is always an annoying case *)
-        Rank @ ring === 1, 
-        Return @ { IdentityMatrix @ Length @ symbolsWithZeros, 3 } 
-      ];
-
       zeroPos = 
         Flatten @ 
         Position[ symbolsWithZeros, x_ /; MemberQ[x] @ zeros, 1, Heads -> False ];
@@ -1063,7 +1071,11 @@ AddZerosToTransform[ zeroPos_List][ tMat_?MatrixQ ] :=
   ];
 
 powerToRow[ s_, n_ ][ pow_ ] :=
-  Normal @ SparseArray[ Cases[ pow, i_. * s[j_] :> { j } -> i ], {n} ];
+  Normal @ 
+  SparseArray[ 
+    Cases[ pow, i_. * s[j_] :> { j } -> i ], 
+    {n} 
+  ];
 
 PackageExport["GaugeSplitBasis"]
 
@@ -1077,7 +1089,7 @@ Options[ GaugeSplitBasis ] :=
   Options[GaugeSplitTransform];
 
 GaugeSplitBasis[ ring_FusionRing, opts:OptionsPattern[] ] :=
-  Module[ { V, n, symbols, io, zeros },
+  Module[ { V, n, symbols, io, zeros, getSymbols },
     zeros = OptionValue["Zeros"];
     If[ MatchQ[ zeros, { _Rule ..  } ], zeros = Keys @ zeros ];
 
@@ -1166,7 +1178,7 @@ Which[
 
 Options[unitaryMatrixQ] :=
 {
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "Numeric" -> False,
   "Accuracy" -> 64
 };
@@ -1218,8 +1230,8 @@ PackageExport["ToUnitaryGauge"]
 
 Options[ToUnitaryGauge] :=
   {
-    "SimplifyBy" -> Identity,
-    "PreEqualCheck" -> Identity
+    "SimplifyBy" -> RootReduce,
+    "PreEqualCheck" -> RootReduce 
   };
 
 ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
@@ -1303,7 +1315,7 @@ SymmetricGaugeQ::wrongsolformat =
 
 Options[SymmetricGaugeQ] =
 {
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "Numeric" -> False,
   "Accuracy" -> 64
 };
@@ -1383,9 +1395,9 @@ Options[ToSymmetricGauge] =
 {
   "Numeric" -> False,
   "Accuracy" -> 64,
-  "SimplifyBy" -> Identity,
+  "SimplifyBy" -> RootReduce,
   "ReturnGaugeTransform" -> False,
-  "PreEqualCheck" -> Identity,
+  "PreEqualCheck" -> RootReduce,
   "UnitaryGaugeTransform" -> False,
   "GaugeDemands" -> {},
   "PreserveTrivialValues" -> True
@@ -1673,8 +1685,8 @@ Options[WhichGaugeTransform] :=
   "OnlyMatchAbsoluteValues" -> False,
   "Numeric" -> False,
   "Accuracy" -> 64,
-  "PreEqualCheck" -> Identity,
-  "SimplifyBy" -> Identity
+  "PreEqualCheck" -> RootReduce,
+  "SimplifyBy" -> RootReduce
 };
 
 checkArgsWhichGaugeTransform[ ring_, sol1_, sol2_ ] := 
@@ -1725,7 +1737,7 @@ WhichGaugeTransform[ ring_, sol1_, sol2_, g_, opts:OptionsPattern[] ] :=
     AbsoluteTiming[
 
       nonZeroFs = 
-        Keys @ DeleteCases[ _ -> 0 ] @ newSol1;
+        Keys @ DeleteCases[ _ -> 0 ] @ Thread[ fs -> values1 ];
 
       gaugeSymmetries =
         GaugeSymmetries[ nonZeroFs, g ];
