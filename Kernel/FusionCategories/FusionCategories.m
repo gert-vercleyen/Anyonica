@@ -522,21 +522,6 @@ UnitaryQ::usage =
 FusionCategory /: UnitaryQ[ FusionCategory[data_] ] :=
   data["Unitary"];
 
-
-(* Import the FusionRingList *)
-currentDirectory =
-	Directory[];
-
-importDirectory =
-	Quiet[
-		Check[
-      SetDirectory @ DirectoryName @ $InputFileName,    (* If not using notebook interface *)
-		  SetDirectory @ NotebookDirectory[]
-    ], 
-    SetDirectory::fstr   (* If using notebook interface *)
-	];
-
-
 PackageExport["FusionCategoryByCode"]
 
 FusionCategoryByCode::usage =
@@ -552,9 +537,6 @@ FCBC::usage =
 	"Shorthand for FusionCategoryByCode.";
 
 PackageScope["FCBCData"]
-
-FCBCData =
-	OptimizedImport[ "FusionCategoryAssociation", importDirectory ];
 
 FusionCategoryByCode[ tuple_List ] :=
 	Switch[ Length @ tuple, 
@@ -577,16 +559,7 @@ PackageExport["FCL"]
 FCL::usage =
 	"Shorthand for FusionCategoryList.";
 
-FCL =
-	FusionCategoryList =
-    OptimizedImport[ "FusionCategoryList", importDirectory ];
-
-SetDirectory @
-	currentDirectory;
-
-
 PackageExport["FusionCategories"]
-
 
 FusionCategories::usage =
   "FusionCategories[ring] returns all stored fusion categories with ring as Grothendieck ring.";

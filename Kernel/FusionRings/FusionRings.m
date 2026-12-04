@@ -1,38 +1,5 @@
 Package["Anyonica`"]
 
-PackageScope["OptimizedImport"]
-
-OptimizedImport::usage =
-"OptimizedImport[ fileName, importDirectory ] checks whether a file named filename, with extension .mx exists and if so imports it. If it doesn't exist it checks whether a file named filename with extension .wdx exists and if so, imports it and exports it as a .mx file for future use.";
-
-OptimizedImport[ fileName_String, importDirectory_String ] :=
-	Module[{ data, fullName },
-		fullName =
-			FileNameJoin[ { importDirectory, fileName <> ".mx" } ];
-		If[(* Have MX file *)
-			MemberQ[  FileNames[ All, importDirectory ] , fullName ],
-			(* THEN: Import  MX file *)
-			Import[ fullName, "MX" ],
-			(* ELSE: Create MX file from WDX file *)
-			PrintTemporary["Import not yet optimized for this machine. Optimizing for future use..."];
-			PrintTemporary[ ProgressIndicator[Appearance -> "Necklace"] ];
-			data = Uncompress @ Import[ FileNameJoin[{ importDirectory, fileName<>".wdx" }], "WDX" ];
-			Export[ fullName, data, "MX" ];
-			PrintTemporary["Import optimized for future use. Importing data..."];
-			data
-		]
-	];
-
-(* Import the FusionRingList *)
-currentDirectory = Directory[];
-
-importDirectory =
-	Quiet[
-		Check[ SetDirectory @ DirectoryName @ $InputFileName,    (* If not using notebook interface *)
-		SetDirectory @ NotebookDirectory[]],SetDirectory::fstr   (* If using notebook interface *)
-	];
-
-
 PackageExport["FusionRingByCode"]
 
 FusionRingByCode::usage =
@@ -70,12 +37,6 @@ PackageExport["FRL"]
 
 FRL::usage =
 	"Shorthand for FusionRingList.";
-
-FRL =
-	FusionRingList =
-		OptimizedImport[ "FusionRingList", importDirectory ];
-	
-SetDirectory @ currentDirectory;
 
 
 PackageExport["AllFusionRingsQ"]
