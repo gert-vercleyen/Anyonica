@@ -146,32 +146,87 @@ PackageScope["SolveGroebnerSystem"]
 (* Construct solutions to the systems returned by the various GroebnerSystems functions *)
 SolveGroebnerSystem[ system_Association, s_ ] :=
   Module[{
-    basis = system["GroebnerBasis"],
+    basis         = system["GroebnerBasis"],
     assumptions   = Replace[ system["Assumptions"], None -> True ],
     rules         = system["Rules"],
     solutions
     },
+
     If[ basis === {1} || assumptions === False, Return @ { } ];
+
     solutions = 
       If[ 
         basis === {},
         { { } },
-        ToNumericRootIsolation @ 
-        SolveUsingReduce[
-          Thread[ basis == 0 ],
-          GetVariables[ basis, s ]
+        MapAt[
+          simplify,
+          ToNumericRootIsolation @ 
+          SolveUsingReduce[
+            Thread[ basis == 0 ],
+            GetVariables[ basis, s ]
+          ],
+        { All, All, 2 }
         ]
       ];
+
       Join @@ 
       Map[
-        RestrictFamily[ 
-          Quiet[rules /. Dispatch[#]],
-          assumptions /. Dispatch[#],
-          s
-        ]&,
+        Function[ 
+          sol,
+          With[ { condition = ConditionsAt[ assumptions, Dispatch @ sol, s ] },
+            If[ 
+              condition === False,
+              { },
+              RestrictFamily[ rules /. Dispatch @ sol, condition, s ]
+            ]
+          ]
+        ],
         solutions
       ]
   ];
+
+PackageScope["ConditionsAt"]
+
+(* True, False, or what is left of the assumptions if parameters remain.
+   The conditions are tested one at a time and in order, stopping at the first that fails.
+*)
+
+ConditionsAt[ assumptions_, sol_, s_ ] := 
+  Catch[
+    And @@ 
+    Map[ 
+      Function[
+        c,
+        With[
+          {
+            value = 
+              DecideCondition[ 
+                Quiet @ Check[ c /. sol, False, { Power::infy, Infinity::indet } ],
+                s
+              ]
+          },
+          If[ value === False, Throw @ False, value ]
+        ]
+      ],
+      DeleteDuplicates @ 
+      Replace[ assumptions, { None -> {}, a_And :> List @@ a, a_ :> { a } } ]
+    ]
+  ];
+
+(* The kernel can not decide x != 0 for a number that is zero without being written as 0.
+   RootReduce can. An infinite or indeterminate difference means a zero denominator *)
+DecideCondition[ cond : True | False, _ ] := cond;
+
+DecideCondition[ cond_, s_ ] :=
+  If[
+    GetVariables[ cond, s ] =!= { },
+    cond,
+    cond /. HoldPattern[ Unequal[ a_, b_ ] ] :>
+      With[ { d = Quiet @ RootReduce[ a - b ] },
+        d =!= 0 && FreeQ[ d, DirectedInfinity | Indeterminate ]
+      ]
+  ];
+
 
 PackageScope["RestrictFamily"]
 

@@ -1113,6 +1113,15 @@ ConsistentQ[ eqns_, test_, opts:OptionsPattern[] ] :=
     !problemQ
   ];
 
+PackageScope["SimplifyValues"]
+
+(* Simplifies each different value of a list of solutions once *)
+SimplifyValues[ simplify_ ][ solutions_List ] :=
+  With[ { values = DeleteDuplicates[ Join @@ ( Values /@ solutions ) ] },
+    With[ { simplified = AssociationThread[ values -> simplify /@ values ] },
+      Thread[ Keys[#] -> Lookup[ simplified, Values[#] ] ]& /@ solutions
+    ]
+  ];
 
 PackageExport["ToRationalPhase"]
 

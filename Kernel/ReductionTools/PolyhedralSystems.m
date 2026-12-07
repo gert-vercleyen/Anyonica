@@ -1041,7 +1041,6 @@ Module[{
   simplify =
     Composition[
       If[ OptionValue["ReducePowerSums"], PowerSumReduce, Identity ],
-      If[ OptionValue["ReduceRoots"], RootReduce, Identity ],
       OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
@@ -1160,7 +1159,9 @@ Module[{
           <|
             "Polynomials" -> simplify /@ nSys["Polynomials"],
             "Assumptions" -> nSys["Assumptions"],
-            "Rules"       -> MapAt[ simplify, system["Rules"]/.nSys["Rules"], { All, 2 } ]
+            "Rules"       -> First @ 
+                             SimplifyValues[simplify] @ 
+                             { system["Rules"]/.nSys["Rules"] }
           |>,
           { nSys, newSystems }
         ]
@@ -1336,7 +1337,9 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
           <|
             "Polynomials" -> simplify /@ nSys["Polynomials"],
             "Assumptions" -> nSys["Assumptions"],
-            "Rules"       -> MapAt[ simplify, system["Rules"]/.nSys["Rules"], { All, 2 } ]
+            "Rules"       -> First @ 
+                             SimplifyValues[simplify] @ 
+                             { system["Rules"]/.nSys["Rules"] }
           |>,
           { nSys, newSystems }
         ]
@@ -1364,7 +1367,9 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
           GetVariables[ sys["Polynomials"], var ]
         ],
         "Assumptions" -> sys["Assumptions"],
-        "Rules" -> MapAt[ simplify, sys["Rules"], { All, 2 } ]
+        "Rules"       -> First @ 
+                          SimplifyValues[simplify] @ 
+                          { system["Rules"]/.nSys["Rules"] }
       |>,
       { sys, reducedSystems[2] }
     ]
@@ -1417,7 +1422,7 @@ QuickSolve[ system_, var_, opts:OptionsPattern[] ] :=
             ],
             sol_ /;
             And[
-              TrueQ[ Reduce @ simplify[ assumptions /. sol ] ],
+              ConditionsAt[ assumptions, sol, var ],
               MatchQ[ simplify @ SafeRootReduce[ pols/.sol ], {0 ...} ]
             ]
           ]
@@ -1513,14 +1518,11 @@ SolveMultiplicityFreePentagonEquations[ ring_FusionRing?FusionRingQ, opts:Option
 
       printlog["SMFPE:solving_systems", { procID } ];
 
-      MapAt[
-        simplify,
-        Flatten[
-          AddOptions[opts][SolveGroebnerSystem][#,z]& /@
-          bases,
-          1
-        ],
-        { All, All, 2 }
+      SimplifyValues[ simplify ] @
+      Flatten[
+        AddOptions[opts][SolveGroebnerSystem][#,z]& /@
+        bases,
+        1
       ]
     ];
 
