@@ -914,13 +914,10 @@ Options[ PrepareHexagonSolverInput ] :=
 
 PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
   Module[{ rSymbols, fSymbols, gaugeSym, g, knowns, time, result, procID, equations, tf },
-    tf =
-      OptionValue["TwistFactors"];
+    tf = OptionValue["TwistFactors"];
 
-    rSymbols =
-      R @@@ NZSC[ ring ];
-    fSymbols =
-      FSymbols[ ring ];
+    rSymbols = R @@@ NZSC[ ring ];
+    fSymbols = FSymbols[ ring ];
 
     knowns =
       Join[
@@ -936,8 +933,11 @@ PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
         Normal @ OptionValue["Knowns"]
       ];
 
-    procID =
-      ToString @ Unique[];
+    nonzeroknowns = 
+      Keys @ 
+      Complement[ knowns, Cases[ knowns, HoldPattern[ _ -> 0 ] ] ];
+
+    procID = ToString @ Unique[];
 
     printlog["PHSI:init", { procID, ring, { opts } } ];
 
@@ -952,7 +952,7 @@ PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
             SortBy[ #, First ]&,
             RestrictMultiplicativeSymmetries[
               GaugeSymmetries[ Join[ fSymbols, rSymbols ], g ],
-              knowns[[;;,1]],
+              nonzeroknowns,
               g
             ],
             {1}
@@ -1246,11 +1246,6 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
   simplify =
     Composition[
       OptionValue["SimplifyIntermediateResultsBy"],
-      If[
-        OptionValue["ReduceRoots"], 
-        SafeRootReduce,
-        Identity
-      ],
       If[
         OptionValue["ReducePowerSums"],
         PowerSumReduce,
