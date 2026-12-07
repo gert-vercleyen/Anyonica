@@ -295,11 +295,12 @@ Options[HexagonEquations] =
 };
 
 HexagonEquations[ ring_FusionRing?FusionRingQ, opts:OptionsPattern[] ] :=
-If[
+Which[
   !CommutativeQ[ring],
   Message[HexagonEquations::noncomring]; $Failed,
   Mult[ring] === 1,
   HexagonEquationsWithoutMultiplicity[ ring, opts ],
+  True,
   HexagonEquationsWithMultiplicity[ ring, opts ]
 ];
 
