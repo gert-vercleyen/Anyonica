@@ -88,11 +88,6 @@ Module[
     Composition[
       OptionValue["SimplifyIntermediateResultsBy"],
       If[
-        OptionValue["ReduceRoots"] && MemberQ[ pols, _Root, Infinity ],
-        SafeRootReduce,
-        Identity
-      ],
-      If[
         OptionValue["ReducePowerSums"],
         PowerSumReduce,
         Identity
@@ -158,14 +153,10 @@ SolveGroebnerSystem[ system_Association, s_ ] :=
       If[ 
         basis === {},
         { { } },
-        MapAt[
-          simplify,
-          ToNumericRootIsolation @ 
-          SolveUsingReduce[
-            Thread[ basis == 0 ],
-            GetVariables[ basis, s ]
-          ],
-        { All, All, 2 }
+        SimplifyValues[RootReduce] @
+        SolveUsingReduce[
+          Thread[ basis == 0 ],
+          GetVariables[ basis, s ]
         ]
       ];
 
