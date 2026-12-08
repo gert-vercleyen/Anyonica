@@ -946,13 +946,14 @@ PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
     { time, result } =
       AbsoluteTiming[
 
-        (* The known symbols are fixed so we have to reduce the gauge symmetries *)
-        gaugeSym =
+        (* The known  symbols are fixed so we have to reduce the gauge symmetries *)
+        gaugeSym = Echo @
           MapAt[
-            SortBy[ #, First ]&,
+            DeleteCases[F[__]->F[__]]@*
+            (SortBy[ #, First ]&),
             RestrictMultiplicativeSymmetries[
               GaugeSymmetries[ Join[ fSymbols, rSymbols ], g ],
-              nonzeroknowns,
+              nonzeroknowns, (* The 0 F-symbols don't restrict the symmetries *)
               g
             ],
             {1}

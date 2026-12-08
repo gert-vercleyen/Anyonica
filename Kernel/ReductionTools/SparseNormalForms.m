@@ -33,6 +33,12 @@ Package["Anyonica`"]
   functions if Java could not be used or if the result is not correct.
 *)
 
+(* Make sure we have 64GB of RAM for java*)
+Needs["JLink`"];
+
+ReinstallJava[JVMArguments -> "-Xmx64g"]
+
+
 PackageExport["SparseSmithDecomposition"]
 
 SparseSmithDecomposition::usage =
