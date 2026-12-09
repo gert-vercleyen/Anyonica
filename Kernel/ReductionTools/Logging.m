@@ -77,7 +77,7 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
     ];*)
     If[
       dir === "Home",
-      dir = FileNameJoin[ { $HomeDirectory, "LOGFILES_D" <> datestring } ];
+      dir = FileNameJoin[ { $HomeDirectory, "LOGFILES_D" <> dateString } ];
       Message[ PrintLog::tempdir, dir ],
       (* Absolute path: the kernel and the front end can have different working directories *)
       dir = ExpandFileName[ dir ]
