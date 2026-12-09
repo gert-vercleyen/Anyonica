@@ -947,7 +947,7 @@ PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
       AbsoluteTiming[
 
         (* The known  symbols are fixed so we have to reduce the gauge symmetries *)
-        gaugeSym = Echo @
+        gaugeSym =
           MapAt[
             DeleteCases[F[__]->F[__]]@*
             (SortBy[ #, First ]&),
