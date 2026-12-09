@@ -441,7 +441,7 @@ Block[ { stdCats, groupedBy0, firstGIs, gaugeInvariants, fi, ri, pi, weights, so
 	(* The invariants only depend on the pattern of 0's: we calculate
 		 them only for the first cat per pattern*)
 	firstGIs = 
-		Comap[{ FInvariants, RInvariants, PInvariants }] @*
+		comap[{ FInvariants, RInvariants, PInvariants }] @*
 		First /@  
 		groupedBy0;
 	

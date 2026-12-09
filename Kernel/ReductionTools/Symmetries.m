@@ -560,7 +560,7 @@ CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
         invariants = AddOptions[ops][GaugeInvariants][ ring ];
 
         getSymbols = 
-          Comap[ 
+          comap[ 
             { 
               If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
               If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ], 
