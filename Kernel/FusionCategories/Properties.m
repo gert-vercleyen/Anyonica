@@ -313,7 +313,7 @@ EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPatter
 
 			data[c_] := 
 				Join @@
-				Comap[ 
+				comap[ 
 					{ 
 						If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
 						If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ], 
@@ -365,7 +365,7 @@ GaugeInvariants[ cat_FusionCategory, opts:OptionsPattern[] ] :=
     gi = AddOptions[opts][GaugeInvariants][ FusionRing @ cat, "Zeros" -> zeros ];
 
 		getSymbols = 
-			Comap[ 
+			comap[ 
 				{ 
 					If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
 					If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ], 
