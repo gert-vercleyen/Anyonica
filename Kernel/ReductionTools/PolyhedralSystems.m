@@ -1366,7 +1366,7 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
         "Assumptions" -> sys["Assumptions"],
         "Rules"       -> First @ 
                           SimplifyValues[simplify] @ 
-                          { system["Rules"]/.nSys["Rules"] }
+                          { sys["Rules"] }
       |>,
       { sys, reducedSystems[2] }
     ]
