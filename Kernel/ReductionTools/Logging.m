@@ -39,7 +39,8 @@ PrintLog::cantcreatedirectory =
 Options[PrintLog] =
   {
     "Directory" -> "Home",
-    "FileName" -> "DateTime"
+    "FileName" -> "DateTime",
+    "OpenNotebook" -> Automatic
   };
 
 SetAttributes[ PrintLog, HoldAllComplete ];
@@ -49,7 +50,7 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
     dir = OptionValue["Directory"];
     dateString = 
       DateString[ { "Year", "-", "Month", "-", "Day", "T", "Hour", "_", "Minute", "-", "Second" }];
-    Which[
+    (*Which[
       dir == "Home"
       ,
       dir = CreateDirectory @ FileNameJoin[{$HomeDirectory,"LOGFILES_D"<> dateString }];
@@ -73,31 +74,54 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
       ,(* All other cases *)
       True,
       dataDir = dir
+    ];*)
+    If[
+      dir === "Home",
+      dir = FileNameJoin[ { $HomeDirectory, "LOGFILES_D" <> datestring } ];
+      Message[ PrintLog::tempdir, dir ],
+      (* Absolute path: the kernel and the front end can have different working directories *)
+      dir = ExpandFileName[ dir ]
     ];
-    
+
+    (* The data files always go to the subdirectory Data of the directory of the log notebook *)
+    dataDir = FileNameJoin[{ dir, "Data" }];
+
+    Do[ 
+      If[ !DirectoryQ[ d ], Quiet @ CreateDirectory[ d ] ];
+      If[ !DirectoryQ[ d ], Message[ PrintLog::cantcreatedirectory, d ]; Abort[] ],
+      { d, { dir, dataDir } }
+    ];
+
     Block[{ fileName, ovfn = OptionValue["FileName"], result },
       
       fileName =
         If[
           ovfn === "DateTime",
-          StringReplace[
-            FileNameJoin @ { dir, "WLLOG_" <> dateString <> ".nb" },
-            ":" -> "-"
-          ],
-          FileNameJoin[ { dir, ovfn } ]
+          FileNameJoin @ { dir, "WLLOG_" <> dateString <> ".nb" },
+          FileNameJoin @ { dir, ovfn }
         ];
       
-      Block[ { nbo },
-        Export[
-          fileName,
-          TextCell["Log created at " <> DateString[], "Chapter"]
+      Block[ { nbo, $logCells },
+        If[ 
+          TrueQ @ Replace[ OptionValue["OpenNotebook"], Automatic -> $Notebooks ] 
+          ,
+          Export[
+            fileName,
+            TextCell["Log created at " <> DateString[], "Chapter"]
+          ];
+          
+          nbo = NotebookOpen[fileName];
+
+          SetOptions[ nbo, CellGrouping -> Manual ]
+          ,
+          (* No front end: the kernel keeps the cells and writes the notebook to disk itself *)
+          nbo = None;
+          $logCells = CreateDataStructure[ "DynamicArray", { Cell[ "Log created at " <> DateString[], "Chapter" ] } ];
+          writeLog[ fileName, Normal @ $logCells ]
         ];
         
-        nbo = NotebookOpen[fileName];
-
-        SetOptions[ nbo, CellGrouping -> Manual ];
-        
         Block[ {
+          $logDirectory = FileNameDrop[ fileName, -1 ],
           printlog =
             Block[ {
               Internal`$ContextMarks = False
@@ -107,9 +131,15 @@ PrintLog[ code_ , opts:OptionsPattern[] ] :=
           },
           result = code;
 
-          NotebookPut[ ApplyCellGrouping @ NotebookGet @ nbo, nbo ];
+          If[ 
+            nbo === None
+            ,
+            writeLog[ fileName, First @ ApplyCellGrouping @ Notebook[  Normal @ $logCells ] ]
+            ,
+            NotebookPut[ ApplyCellGrouping @ NotebookGet @ nbo, nbo ];
 
-          NotebookSave[ nbo ];
+            NotebookSave[ nbo ];
+          ];
 
           result
         ]
@@ -211,31 +241,111 @@ AddCell[ fileName_, nbo_, cell_ ] :=
     ];
   );
 
+(* A notebook file contains nothing but the expression Notebook[ { cells }, options ], so the
+   kernel can write it without front end. The file is first written under another name: a job
+   that is killed while writing then leaves the previous version of the log intact. *)
+writeLog[ fileName_, cells_ ] :=
+  With[{ tmp = fileName <> ".tmp" },
+    Put[ Notebook[ cells, CellGrouping -> Manual ], tmp ];
+    RenameFile[ tmp, fileName, OverwriteTarget -> True ]
+  ];
+
+(* Used when PrintLog runs without front end: then nbo is None and $logCells is a dynamic array.
+   AppendTo on a list copies the list every time, which takes a minute for 40 000 cells. *)
+AddCell[ fileName_, None, cell_ ] :=
+  (
+    $logCells[ "Append", cell ];
+
+    If[
+      AbsoluteTime[] - $lastLogSave > 30,
+      writeLog[ fileName, Normal @ $logCells ];
+      $lastLogSave = AbsoluteTime[]
+    ];
+  );
+
 stringID[ id_ ] :=
   StringDrop[ ToString[id], 1 ];
 
 dataFileName[ id_, dir_, name_ ] :=
   FileNameJoin[{ dir, name <> "_" <> stringID[id]<>".nb"}];
 
+(* Shows the Module variables in the boxes of data under their plain names: x$248079 -> x.
+   boxes is ToBoxes of data, or of Iconize[ data ].
+   What is displayed: in boxes a symbol is the string of its name, and those strings are
+   replaced. A string that is part of the data is written with its quotes, so it never matches.
+   What is hidden (the data of an iconized expression, the interpretation of a Root, ...) is the
+   expression itself, held unevaluated in an InterpretationBox. There the symbols are replaced.
+   The plain symbols stay unevaluated too, so it does not matter whether e.g. x has a value. *)
+hideLocalNumbers[ boxes_, data_ ] :=
+  Module[{ localQ, plainName, symbolRules, stringRules },
+    localQ = StringMatchQ[ ( LetterCharacter ~~ ( WordCharacter | "$" | "`" ) ... ) ~~ "$" ~~ DigitCharacter .. ];
+    plainName = StringReplace[ "$" ~~ DigitCharacter .. ~~ EndOfString -> "" ];
+
+    (* { HoldPattern[ x$248079 ] :> x, ... }; ToExpression makes the symbol x without evaluating it *)
+    symbolRules =
+      Function[ local,
+        ToExpression[ plainName @ SymbolName @ local, InputForm, Function[ plain, HoldPattern[ local ] :> plain, HoldAll ] ]
+      ] /@
+      Select[ DeleteDuplicates @ Cases[ data, _Symbol, { 0, Infinity }, Heads -> True ], localQ @* SymbolName ];
+
+    (* { "x$248079" -> "x", ... } *)
+    stringRules =
+      ( # -> plainName[ # ] )& /@
+      Select[ DeleteDuplicates @ Cases[ boxes, _String, { 0, Infinity } ], localQ ];
+
+    boxes /. symbolRules /. stringRules
+  ];
+
 safeExport[ name_, data_ ] :=
   Block[{ $ContextPath = Append["System`Dump`"] @ $ContextPath },
-    If[
-      ByteCount[data] < 10^6
-      ,
-      Export[ name, data ]
-      ,
-      Export[ name, Iconize[data,"Large amount of data"] ]
+    Put[
+      Notebook[{
+        Cell[
+          BoxData @ hideLocalNumbers[
+            ToBoxes @ If[ ByteCount[data] < 10^6, data, Iconize[ data, "Large amount of data" ] ],
+            data
+          ],
+          "Input"
+        ]
+      }],
+      name
     ]
   ];
 
+
 inputStyle[ string_ ] :=
-  StyleBox[ string, "Input"];
+  StyleBox[
+    StringReplace[ string, sym : ( LetterCharacter ~~ WordCharacter ... ) ~~ "$" ~~ DigitCharacter .. :> sym ],
+    "Input"
+  ];
 
 textStyle[ string_ ] :=
   StyleBox[ string, "Text"];
 
+(* Directory of the log notebook. Set by PrintLog for the duration of the logged computation *)
+$logDirectory = None;
+
+(* Path of file relative to the directory of the log notebook, e.g. "./Data/Arguments_123.nb".
+   The front end resolves a relative path in a hyperlink from the notebook that contains the
+   hyperlink, so the links survive moving or copying the log directory. "/" is used as
+   separator because every operating system accepts it; FileNameJoin gives "\\" on Windows. *)
+relativePath[ file_String ] :=
+  Module[{ from, to, k, n },
+    If[ !StringQ[ $logDirectory ], Return[ file ] ];
+    from = FileNameSplit @ ExpandFileName @ $logDirectory;
+    to   = FileNameSplit @ ExpandFileName @ file;
+    k    = Min[ Length @ from, Length @ to ];
+    (* Number of leading path components that from and to have in common *)
+    n    = LengthWhile[ MapThread[ SameQ, { Take[ from, k ], Take[ to, k ] } ], TrueQ ];
+    If[
+      n === 0, (* Nothing in common, e.g. different drives on Windows *)
+      file,
+      StringRiffle[ Join[ { "." }, ConstantArray[ "..", Length[ from ] - n ], Drop[ to, n ] ], "/" ]
+    ]
+  ];
+
 hyperlinkBox[ label_, link_ ] :=
-  With[{ relativeLink = StringReplace[ link, x__ ~~ Shortest[ "/Data/" ~~ y_] :> "./Data/" <> y ] },
+  With[{ relativeLink = relativePath[ link ] },
     StyleBox[
       Cell[
         BoxData[
