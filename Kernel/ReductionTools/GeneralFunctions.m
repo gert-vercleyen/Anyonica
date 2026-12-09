@@ -989,6 +989,15 @@ TPL = TrimPolynomialList;
 
 (* Update expressions one by one, throwing { False }, if any do not satisfy testf *)
 
+PackageScope["comap"]
+
+comap[l_List][x_] :=
+  Table[ 
+    f[x],
+    {f,l}
+  ]
+
+
 PackageScope["UpdateAndCheck"]
 
 Options[UpdateAndCheck] :=
