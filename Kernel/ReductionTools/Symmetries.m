@@ -986,7 +986,7 @@ GaugeSplitTransform[ ring_, opts:OptionsPattern[] ] :=
       If[ MatchQ[ zeros, { _Rule .. } ], zeros = Keys @ zeros ];
 
       getSymbols = 
-        Comap[ 
+        comap[ 
           { 
             If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
             If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ],
@@ -1098,7 +1098,7 @@ GaugeSplitBasis[ ring_FusionRing, opts:OptionsPattern[] ] :=
     { V, n } = GaugeSplitTransform[ ring, opts ];
 
     getSymbols = 
-      Comap[ 
+      comap[ 
         { 
           If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
           If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ], 
