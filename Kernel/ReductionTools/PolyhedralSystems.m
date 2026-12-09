@@ -1594,3 +1594,35 @@ SolveMultiplicityFreeHexagonEquations[ ring_FusionRing, z_ , opts:OptionsPattern
     result
 
   ];
+
+
+PackageExport["SolvePivotalEquations"]
+
+SolvePivotalEquations[ ring_FusionRing, fSymb_ ] :=
+  Module[{ r, p, d, sF, eqns, rhs },
+    r = Rank @ ring;
+    d = CC[ring];
+    p = \[ScriptP];
+    sF =
+      SparseArray[
+        MapAt[ List @@ #&, fSymb, {All,1} ],
+        {r,r,r,r,r,r}
+      ];
+
+    rhs[a_,b_,c_] :=
+      sF[[a,b,d[c],1,c,d[a]]] sF[[b,d[c],a,1,d[a],d[b]]] sF[[d[c],a,b,1,d[b],c]];
+
+    eqns = 
+      TEL @
+      RootReduce[
+        Cases[
+          Tuples[ Range @ r, 3 ],
+          { a_, b_, c_ } /;
+          rhs[a,b,c] =!= 0 :>
+					(p[a] p[b] )/p[c] == rhs[a,b,c]
+        ]/.p[1] -> 1
+      ];
+
+    Prepend[ p[1] -> 1 ] /@
+    Solve[ eqns, Rest @ Array[ p, r ] ]
+  ];
