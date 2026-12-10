@@ -1218,8 +1218,11 @@ HexagonGroebnerSystems::noncomring =
 
 Options[HexagonGroebnerSystems] :=
   Union[
-    { "ReducePowerSums" -> False },
-    { "ReduceRoots" -> True },
+    { 
+      "ReducePowerSums" -> False,
+      "ReduceRoots" -> True,
+      "PreEqualCheck" -> RootReduce
+    },
     Options[PrepareHexagonSolverInput],
     Options[ReduceByBinomials],
     Options[ReduceByLinearity],
@@ -1246,12 +1249,12 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
 
   simplify =
     Composition[
-      OptionValue["SimplifyIntermediateResultsBy"],
       If[
         OptionValue["ReducePowerSums"],
         PowerSumReduce,
         Identity
-      ]
+      ],
+      OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
   If[ 
@@ -1303,8 +1306,9 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
         Sort @ variables,
         var,
         opt,
-        "Symmetries" ->                       symmetries,
-        "SimplifyIntermediateResultsBy" ->    simplify
+        "Symmetries"                    -> symmetries,
+        "SimplifyIntermediateResultsBy" -> simplify,
+        "PreEqualCheck"                 -> OptionValue["PreEqualCheck"]
       ];
 
     If[
