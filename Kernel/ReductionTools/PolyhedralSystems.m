@@ -946,7 +946,7 @@ PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
     { time, result } =
       AbsoluteTiming[
 
-        (* The known  symbols are fixed so we have to reduce the gauge symmetries *)
+        (* The known symbols are fixed so we have to reduce the gauge symmetries *)
         gaugeSym =
           MapAt[
             DeleteCases[F[__]->F[__]]@*
@@ -1218,8 +1218,11 @@ HexagonGroebnerSystems::noncomring =
 
 Options[HexagonGroebnerSystems] :=
   Union[
-    { "ReducePowerSums" -> False },
-    { "ReduceRoots" -> True },
+    { 
+      "ReducePowerSums" -> False,
+      "ReduceRoots" -> True,
+      "PreEqualCheck" -> RootReduce
+    },
     Options[PrepareHexagonSolverInput],
     Options[ReduceByBinomials],
     Options[ReduceByLinearity],
@@ -1227,14 +1230,14 @@ Options[HexagonGroebnerSystems] :=
   ];
 
 HexagonGroebnerSystems[ ring_FusionRing?FusionRingQ, var_, opts:OptionsPattern[] ] :=
-Which[
-  !CommutativeQ[ring],
-  Message[HexagonGroebnerSystems::noncomring]; $Failed,
-  Mult[ring] == 1 ,
-  MultiplicityFreeHexagonGroebnerSystems[ ring, var, opts ],
-  True,
-  Print["Not implemented yet"]
-];
+  Which[
+    !CommutativeQ[ring],
+    Message[HexagonGroebnerSystems::noncomring]; $Failed,
+    Mult[ring] == 1 ,
+    MultiplicityFreeHexagonGroebnerSystems[ ring, var, opts ],
+    True,
+    Print["Not implemented yet"]
+  ];
 
 Options[MultiplicityFreeHexagonGroebnerSystems] :=
   Options[HexagonGroebnerSystems];
@@ -1246,12 +1249,12 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
 
   simplify =
     Composition[
-      OptionValue["SimplifyIntermediateResultsBy"],
       If[
         OptionValue["ReducePowerSums"],
         PowerSumReduce,
         Identity
-      ]
+      ],
+      OptionValue["SimplifyIntermediateResultsBy"]
     ];
 
   If[ 
@@ -1303,8 +1306,9 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
         Sort @ variables,
         var,
         opt,
-        "Symmetries" ->                       symmetries,
-        "SimplifyIntermediateResultsBy" ->    simplify
+        "Symmetries"                    -> symmetries,
+        "SimplifyIntermediateResultsBy" -> simplify,
+        "PreEqualCheck"                 -> OptionValue["PreEqualCheck"]
       ];
 
     If[
@@ -1358,11 +1362,11 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
     Table[
       <|
         "GroebnerBasis" ->
-        simplify /@
-        AddOptions[opts][IncrementalGroebnerBasis][
-          sys["Polynomials"],
-          GetVariables[ sys["Polynomials"], var ]
-        ],
+          simplify /@
+          AddOptions[opts][IncrementalGroebnerBasis][
+            sys["Polynomials"],
+            GetVariables[ sys["Polynomials"], var ]
+          ],
         "Assumptions" -> sys["Assumptions"],
         "Rules"       -> First @ 
                           SimplifyValues[simplify] @ 
