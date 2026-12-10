@@ -946,7 +946,7 @@ PrepareHexagonSolverInput[ ring_FusionRing, opts:OptionsPattern[] ] :=
     { time, result } =
       AbsoluteTiming[
 
-        (* The known  symbols are fixed so we have to reduce the gauge symmetries *)
+        (* The known symbols are fixed so we have to reduce the gauge symmetries *)
         gaugeSym =
           MapAt[
             DeleteCases[F[__]->F[__]]@*
@@ -1230,14 +1230,14 @@ Options[HexagonGroebnerSystems] :=
   ];
 
 HexagonGroebnerSystems[ ring_FusionRing?FusionRingQ, var_, opts:OptionsPattern[] ] :=
-Which[
-  !CommutativeQ[ring],
-  Message[HexagonGroebnerSystems::noncomring]; $Failed,
-  Mult[ring] == 1 ,
-  MultiplicityFreeHexagonGroebnerSystems[ ring, var, opts ],
-  True,
-  Print["Not implemented yet"]
-];
+  Which[
+    !CommutativeQ[ring],
+    Message[HexagonGroebnerSystems::noncomring]; $Failed,
+    Mult[ring] == 1 ,
+    MultiplicityFreeHexagonGroebnerSystems[ ring, var, opts ],
+    True,
+    Print["Not implemented yet"]
+  ];
 
 Options[MultiplicityFreeHexagonGroebnerSystems] :=
   Options[HexagonGroebnerSystems];
@@ -1362,11 +1362,11 @@ Module[{ equations, variables, symmetries, SumBinEqns, knowns, g, sumSystems,
     Table[
       <|
         "GroebnerBasis" ->
-        simplify /@
-        AddOptions[opts][IncrementalGroebnerBasis][
-          sys["Polynomials"],
-          GetVariables[ sys["Polynomials"], var ]
-        ],
+          simplify /@
+          AddOptions[opts][IncrementalGroebnerBasis][
+            sys["Polynomials"],
+            GetVariables[ sys["Polynomials"], var ]
+          ],
         "Assumptions" -> sys["Assumptions"],
         "Rules"       -> First @ 
                           SimplifyValues[simplify] @ 
