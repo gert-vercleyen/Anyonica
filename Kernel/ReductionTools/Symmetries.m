@@ -1277,20 +1277,19 @@ ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
     { time, result } =
     AbsoluteTiming[
       solInvSol =
-      Dispatch @ Join[ FSol, InverseFSymbols[ ring, FInv, FSol ] ];
+        Dispatch @ Join[ FSol, InverseFSymbols[ ring, FInv, FSol ] ];
 
       symmetries =
-      GaugeSymmetries[ FSymbols @ ring, g];
+        GaugeSymmetries[ FSymbols @ ring, g];
 
       transforms =
-      MapAt[
-        ReplaceAll[solInvSol],
-        DeleteCases[ symmetries["Transforms"], rule_ /; CountVariables[ rule, g ] === 0 ],
-        { All, 2 }
-      ];
+        MapAt[
+          ReplaceAll[solInvSol],
+          DeleteCases[ symmetries["Transforms"], rule_ /; CountVariables[ rule, g ] === 0 ],
+          { All, 2 }
+        ];
 
-      gaugeVals =
-      UpdateSystem[ transforms, {} ];
+      gaugeVals = UpdateSystem[ transforms, {} ];
 
       ApplyGaugeTransform[ FSol, gaugeVals, g ]/.g[__] -> 1
 
