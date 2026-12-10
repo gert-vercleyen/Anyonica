@@ -1292,7 +1292,7 @@ ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
       gaugeVals =
       UpdateSystem[ transforms, {} ];
 
-      ApplyGaugeTransform[ FSol, gaugeVals, g ]
+      ApplyGaugeTransform[ FSol, gaugeVals, g ]/.g[__] -> 1
 
     ];
 
