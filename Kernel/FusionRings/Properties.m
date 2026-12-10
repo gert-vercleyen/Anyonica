@@ -24,6 +24,14 @@ ChangeProperty[ ring_FusionRing, list_List ] :=
 ChangeProperty[ ring_, a_ -> b_ ] :=
   ChangeProperty[ ring, { a -> b } ];
 
+PackageExport["RingUUID"]
+
+RingUUID::usage = 
+  "RingUUID returns the uuid of the fusion ring as found in the AnyonWikiDatabase";
+
+RingUUID[ r_FusionRing ] := 
+  r["UUID"];
+
 PackageExport["MultiplicationTable"]
 
 MultiplicationTable::usage =

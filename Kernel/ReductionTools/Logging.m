@@ -298,19 +298,18 @@ hideLocalNumbers[ boxes_, data_ ] :=
 
 safeExport[ name_, data_ ] :=
   Block[{ $ContextPath = Append["System`Dump`"] @ $ContextPath },
-    Put[
-      Notebook[{
-        Cell[
-          BoxData @ hideLocalNumbers[
-            ToBoxes @ If[ ByteCount[data] < 10^6, data, Iconize[ data, "Large amount of data" ] ],
-            data
-          ],
-          "Input"
+    With[{
+      boxes =
+        hideLocalNumbers[
+          ToBoxes @ If[ ByteCount[data] < 10^6, data, Iconize[ data, "Large amount of data" ] ],
+          data
         ]
-      }],
-      name
+      },
+      Block[{ Internal`$ContextMarks = Automatic },
+        Put[ Notebook[{ Cell[ BoxData @ boxes, "Input" ] }], name ]
+      ]
     ]
-  ];
+  ]; 
 
 
 inputStyle[ string_ ] :=

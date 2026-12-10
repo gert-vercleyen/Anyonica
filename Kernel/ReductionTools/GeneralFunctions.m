@@ -1122,7 +1122,12 @@ ConsistentQ[ eqns_, test_, opts:OptionsPattern[] ] :=
     !problemQ
   ];
 
-PackageScope["SimplifyValues"]
+PackageExport["SimplifyValues"]
+
+SimplifyValues::usage = 
+  "SimplifyValues[simplify][ list_of_solutions ] simplifies the values of solutions"<>
+  "using a cached version of simplify so that simplify is not recomputed for the same value.";
+
 
 (* Simplifies each different value of a list of solutions once *)
 SimplifyValues[ simplify_ ][ solutions_List ] :=
