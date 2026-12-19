@@ -160,6 +160,12 @@ AnyonWikiNumbersAgreeQ::usage =
   "AnyonWikiNumbersAgreeQ[ approximate, numeric ] returns False if the array approximate of machine numbers " <>
   "differs from numeric, an array of the same dimensions of pairs { real part, imaginary part }.";
 
+PackageScope["AnyonWikiNumberID"]
+
+AnyonWikiNumberID::usage =
+  "AnyonWikiNumberID[x] returns the string with which the AnyonWiki database denotes the exact algebraic number x, " <>
+  "or $Failed if x is not such a number. AnyonWikiNumber[ AnyonWikiNumberID[x] ] returns x.";
+
 PackageScope["AnyonWikiNames"]
 
 AnyonWikiNames::usage =
@@ -199,7 +205,7 @@ $checkLifetime = 120;
 
 (* Increase this number whenever the conversion of the fusion rings or of the fusion categories changes. The .mx
    files are then built again. *)
-$cacheFormat = 2;
+$cacheFormat = 3;
 
 (* How the parts of the database are called in messages *)
 objectsName[ "FusionRings" ] := "fusion rings";
@@ -604,6 +610,53 @@ newAlgebraicNumber[ id_String ] :=
 clearNumbers[] :=
   Clear[ numberCache, rootCache ];
 
+AnyonWikiNumberID[ x_Integer ] := numberID[ { -x, 1 }, 1 ];
+
+AnyonWikiNumberID[ x_Rational ] := numberID[ { -Numerator[x], Denominator[x] }, 1 ];
+
+AnyonWikiNumberID[ x_ ] := 
+  Module[{ number, t, polynomial, coeffs, index },
+    number = Quiet @ RootReduce @ x;
+    polynomial = Quiet @ MinimalPolynomial[ number, t ];
+    coeffs = If[ PolynomialQ[ polynomial, t ], CoefficientList[ polynomial, t ] ];
+    Which[ 
+      !VectorQ[ coeffs, IntegerQ ] || Length[coeffs] < 2,
+        $Failed,
+      Length[coeffs] == 2,
+        numberID[ coeffs, 1 ],
+      True, 
+        index = 
+          rootIndex[ number, First @ orderedRoots @ coeffs ];
+        If[ IntegerQ @ index, numberID[ coeffs], $Failed ]
+    ]
+  ];
+
+numberID[ coeffs_List, index_Integer ] := 
+  StringRiffle[ integerString /@ coeffs, "_" ] <> "__" <> IntegerString[index];
+
+integerString[ n_Integer ] := 
+  If[ n < 0, "-", "" ] <> IntegerString[n];
+
+(* The position of the number x in the list roots of the roots of its minimal polynomial, or $Failed. RootReduce
+   writes x in the same way as the roots are written, so x is normally found as it is. If not, x is the root
+   that is numerically at least 20 orders of magnitude closer to x than every other root. *)
+
+rootIndex[ x_, roots_List ] :=
+  With[{ position = FirstPosition[ roots, x, None, { 1 }, Heads -> False ] },
+    If[ position =!= None, First @ position , nearestRootIndex[ x, roots ] ]
+  ];
+
+nearestRootIndex[ x_, roots_List ] :=
+  With[{ distances = Quiet @ Abs[ N[ roots, 50 ] - N[ x, 50 ] ] },
+    With[{ nearest = Ordering[ distances, 2 ] },
+      If[
+        TrueQ[ 10^20 * distances[[ nearest[[1]] ]] < distances[[ nearest[[2]] ]] ],
+        First @ nearest,
+        $Failed
+      ]
+    ]
+  ];
+
 (* ids is an array of identifiers with dimensions dims. Returns { values, agree }: the array of exact values, and
    whether these agree with numeric, the numerical values of the database. The first element is Missing[] if ids
    is not an array of valid identifiers; agree is then True if the database simply does not provide them. *)
@@ -934,6 +987,7 @@ ringRecord[ ring_Association, uuid_String, table_, code_ ] :=
           "QuantumDimensions"           -> dimensions,
           "Characters"                  -> characters,
           "UUID"                        -> uuid
+          "TeXNames"                    -> Lookup[ ring, "tex_names", Missing[] ]
         |>
     |>
   ];
