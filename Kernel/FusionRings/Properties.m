@@ -59,7 +59,24 @@ SymbolicMultiplicationTable::usage =
 SetAttributes[ SymbolicMultiplicationTable, Listable ];
 
 FusionRing /: SymbolicMultiplicationTable[ r_FusionRing?FusionRingQ ] :=
+  TableForm @ 
   Table[ FusionProduct[ r, {a,b} ], {a, Rank[r]}, {b,Rank[r]} ];
+
+fusionProduct[ r_FusionRing, a_Integer, b_Integer ] := 
+  Module[
+    {outcomes, mt, strprod}, 
+    mt = MT[r];
+    outcomes = 
+      DeleteCases[ {0, _}] @ 
+      Table[ { mt[[a, b, c]], c } , { c, Rank @ r }];
+    strprod[{x_, y_}] := 
+      If[ 
+        x == 1, 
+        Row[{Style[ToString[y], Bold]}], 
+        Row[{x, "\[CenterDot]", Style[ToString[y], Bold]}]
+      ];
+    Row[Riffle[strprod /@ outcomes, " + "]]
+  ];
 
 PackageExport["SMT"]
 
