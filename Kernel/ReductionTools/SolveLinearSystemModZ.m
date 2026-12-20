@@ -386,21 +386,18 @@ BinToSemiLin[ eqns_, vars_, x_, opts : OptionsPattern[] ] :=
         If[ numeric, Rationalize[ eqns, 10^-accuracy ], eqns ]
       ];
     
-    (* Check for zeros and False *)
-    probPos = 
-      FirstPosition[ 
-        properEqns, 
-        n_Equal /; 
-        TrueQ[Expand @ preEqCheck[Subtract @@ n] == 0], 
-        Missing[], 
-        1 
+    (* An equation whose two sides only differ by something that simplifies to 0 is
+       trivially true ( 0 == 0 in disguise ) and carries no information. It used to be
+       reported as "Zero", which made the whole system inconsistent.
+       An equation monomial == 0 with a non-zero coefficient is not thrown here: it gives
+       a 0 in the vector of factors, which the functions that call BinToSemiLin test for *)
+    properEqns =
+      Replace[
+        properEqns,
+        n_Equal /; TrueQ[ Expand @ preEqCheck[ Subtract @@ n ] == 0 ] -> True,
+        { 1 }
       ];
-    
-    If[ 
-      !MissingQ[probPos], 
-      Throw[ { "Zero", probPos, eqns[[probPos]], properEqns[[probPos]] }, "Inconsistent"] 
-    ];
-    
+
     probPos = FirstPosition[ properEqns, False, Missing[], 1 ];
     
     If[ 
@@ -411,7 +408,10 @@ BinToSemiLin[ eqns_, vars_, x_, opts : OptionsPattern[] ] :=
     sa =
       DeleteSparseDuplicates @ 
       SparseArray @ 
-      Map[ betr, DeleteCases[True] @  properEqns ];
+      With[ { rows = Map[ betr, DeleteCases[True] @  properEqns ] },
+        (* If only trivial equations are left, keep one trivial row: all exponents 0, factor 1 *)
+        If[ rows === {}, { Join[ ConstantArray[ 0, Length @ vars ], { 1 } ] }, rows ]
+      ];
     
     If[
       numeric,

@@ -123,15 +123,18 @@ ToProperBinomialEquation[ eqn_, opts:OptionsPattern[] ] :=
     ,
     True
     ,
-    With[{ pol = OptionValue["SimplifyBy"] @ ToPolynomial @ eqn },
-
-      If[ pol === 0, Return @ True ] ;
-
-      With[{ mList = MonomialList[ pol ] },
-        If[
-          Length[mList] === 1,
-          mList[[1]] == 0,
-          mList[[1]] == -mList[[2]]
+    With[{ simplify = OptionValue["SimplifyBy"] },
+      (* MonomialList combines terms with the same monomial but does not simplify the
+         resulting coefficient: Root[p,1] x + Root[p,2] x becomes ( Root[p,1] + Root[p,2] ) x
+         even if the two roots add up to 0. The coefficients are therefore simplified again
+         and monomials with coefficient 0 are dropped. Without this an equation that is
+         0 == 0 in disguise is returned as monomial == 0 and the system is wrongly
+         declared inconsistent *)
+      With[{ mList = DeleteCases[ simplify /@ MonomialList[ simplify @ ToPolynomial @ eqn ], 0 ] },
+        Switch[ Length[mList],
+          0, True,
+          1, mList[[1]] == 0,
+          _, mList[[1]] == -mList[[2]]
         ]
       ]
     ]
