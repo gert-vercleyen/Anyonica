@@ -546,45 +546,84 @@ PackageExport["CompleteInvariant"]
 
 CompleteInvariant::usage = 
   "CompleteInvariant[r] computes a complete invariant of the fusion categories with Grothendieck ring equal to r"<>
-  ", under the assumption that the zero values of the F-symbols of those categories are given by the Option \"Zeros\"."
+  ", under the assumption that the sets of zero values of the F-symbols of those categories are given by the Option \"Zeros\"."
 
 Options[CompleteInvariant] := Options[GaugeInvariants];
 
 CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
-  Module[{  result, time, invariants, getSymbols, symbols, io, sr },
-    io = OptionValue["IncludeOnly"];
+  Module[{ io, fra, zeros, getSymbols, symbols, relabel, zOrbits, z0, gi },
+    io    = OptionValue["IncludeOnly"];
+    fra   = FRA @ ring;
+    zeros = standardizeZeros @ OptionValue["Zeros"];
 
-    { time, result } =
-      AbsoluteTiming[
-
-        invariants = AddOptions[ops][GaugeInvariants][ ring ];
-
-        getSymbols = 
-          comap[ 
-            { 
-              If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
-              If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ], 
-              If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ] 
-            }
-          ]; 
-
-        symbols = Join @@ getSymbols @ ring;
-
-        sr = Thread[symbols -> symbols ];
-
-        invariants/.Dispatch[ PermuteSymbols[ sr , # ]& /@ FRA @ ring ] 
+    getSymbols =
+      comap[
+        {
+          If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ],
+          If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ],
+          If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ]
+        }
       ];
 
-    result
-  ]; 
+    symbols = Join @@ getSymbols @ ring;
+
+    (* Rules that replace every label a of every symbol by perm[[a]] *)
+    relabel[ perm_ ] :=
+      Dispatch @ Thread[ symbols -> ( symbols /. i_Integer :> perm[[i]] ) ];
+
+    (* Orbits of the configurations of zeros under the fusion ring automorphisms. *)
+    zOrbits =
+      DeleteDuplicates @
+      Table[ Union[ PermuteSymbols[ z, # ]& /@ fra ], { z, zeros } ];
+
+    {
+      ring,
+      Association @
+      Table[
+        (* The invariants are computed once per orbit, for its first configuration z0. The couple
+           of an automorphism is { z0, gi } with all labels permuted by that automorphism *)
+        z0 = First @ orbit;
+        gi = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
+
+        orbit -> Union[ { PermuteSymbols[ z0, # ], gi /. relabel[#] }& /@ fra ],
+        { orbit, zOrbits }
+      ]
+    }
+  ];
+
+(* A list of configurations of zeros, each a sorted list of rules symbol -> 0 *)
+standardizeZeros[ zeros_List ] :=
+  With[{ toRules = Sort @* DeleteDuplicates @* Map[ Replace[ s : Except[ _Rule ] :> ( s -> 0 ) ] ] },
+    If[
+      zeros =!= {} && MatchQ[ zeros, { ___List } ],
+      toRules /@ zeros,
+      { toRules @ zeros }
+    ]
+  ];
 
 CompleteInvariant[ cat_FusionCategory, ops:OptionsPattern[] ] := 
   Module[{zeros},
-    zeros = Cases[ FSymbols @ cat, HoldPattern[_->0] ];
+    zeros = 
+      If[ 
+        OptionValue["Zeros"] =!= {},
+        OptionValue["Zeros"],
+        Cases[ FSymbols @ cat, HoldPattern[ _ -> 0 ] ]
+      ];
 
-    AddOptions[ops][CompleteInvariant][FusionRing @ cat, "Zeros"->zeros]
+    AddOptions[ops][CompleteInvariant][ FusionRing @ cat, "Zeros" -> zeros ]
   ];
 
+CompleteInvariant[ fusionCats_List, ops:OptionsPattern[] ] := 
+  Module[{zeros},
+    zeros =  
+      If[ 
+        OptionValue["Zeros"] =!= {},
+        OptionValue["Zeros"],
+        Union[ Cases[ FSymbols @ #, HoldPattern[_->0] ]& /@ fusionCats ]
+      ];
+
+    AddOptions[ops][CompleteInvariant][FusionRing @ First @ fusionCats, "Zeros"->zeros]
+  ];
 
 PackageExport["DeleteEquivalentSolutions"]
 
