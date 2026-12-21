@@ -546,45 +546,84 @@ PackageExport["CompleteInvariant"]
 
 CompleteInvariant::usage = 
   "CompleteInvariant[r] computes a complete invariant of the fusion categories with Grothendieck ring equal to r"<>
-  ", under the assumption that the zero values of the F-symbols of those categories are given by the Option \"Zeros\"."
+  ", under the assumption that the sets of zero values of the F-symbols of those categories are given by the Option \"Zeros\"."
 
 Options[CompleteInvariant] := Options[GaugeInvariants];
 
 CompleteInvariant[ ring_, ops:OptionsPattern[] ] :=
-  Module[{  result, time, invariants, getSymbols, symbols, io, sr },
-    io = OptionValue["IncludeOnly"];
+  Module[{ io, fra, zeros, getSymbols, symbols, relabel, zOrbits, z0, gi },
+    io    = OptionValue["IncludeOnly"];
+    fra   = FRA @ ring;
+    zeros = standardizeZeros @ OptionValue["Zeros"];
 
-    { time, result } =
-      AbsoluteTiming[
-
-        invariants = AddOptions[ops][GaugeInvariants][ ring ];
-
-        getSymbols = 
-          comap[ 
-            { 
-              If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ], 
-              If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ], 
-              If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ] 
-            }
-          ]; 
-
-        symbols = Join @@ getSymbols @ ring;
-
-        sr = Thread[symbols -> symbols ];
-
-        invariants/.Dispatch[ PermuteSymbols[ sr , # ]& /@ FRA @ ring ] 
+    getSymbols =
+      comap[
+        {
+          If[ MemberQ["FSymbols"] @ io, FSymbols, Splice[{}] ],
+          If[ MemberQ["PSymbols"] @ io, PSymbols, Splice[{}] ],
+          If[ MemberQ["RSymbols"] @ io, RSymbols, Splice[{}] ]
+        }
       ];
 
-    result
-  ]; 
+    symbols = Join @@ getSymbols @ ring;
+
+    (* Rules that replace every label a of every symbol by perm[[a]] *)
+    relabel[ perm_ ] :=
+      Dispatch @ Thread[ symbols -> ( symbols /. i_Integer :> perm[[i]] ) ];
+
+    (* Orbits of the configurations of zeros under the fusion ring automorphisms. *)
+    zOrbits =
+      DeleteDuplicates @
+      Table[ Union[ PermuteSymbols[ z, # ]& /@ fra ], { z, zeros } ];
+
+    {
+      ring,
+      Association @
+      Table[
+        (* The invariants are computed once per orbit, for its first configuration z0. The couple
+           of an automorphism is { z0, gi } with all labels permuted by that automorphism *)
+        z0 = First @ orbit;
+        gi = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
+
+        orbit -> Union[ { PermuteSymbols[ z0, # ], gi /. relabel[#] }& /@ fra ],
+        { orbit, zOrbits }
+      ]
+    }
+  ];
+
+(* A list of configurations of zeros, each a sorted list of rules symbol -> 0 *)
+standardizeZeros[ zeros_List ] :=
+  With[{ toRules = Sort @* DeleteDuplicates @* Map[ Replace[ s : Except[ _Rule ] :> ( s -> 0 ) ] ] },
+    If[
+      zeros =!= {} && MatchQ[ zeros, { ___List } ],
+      toRules /@ zeros,
+      { toRules @ zeros }
+    ]
+  ];
 
 CompleteInvariant[ cat_FusionCategory, ops:OptionsPattern[] ] := 
   Module[{zeros},
-    zeros = Cases[ FSymbols @ cat, HoldPattern[_->0] ];
+    zeros = 
+      If[ 
+        OptionValue["Zeros"] =!= {},
+        OptionValue["Zeros"],
+        Cases[ FSymbols @ cat, HoldPattern[ _ -> 0 ] ]
+      ];
 
-    AddOptions[ops][CompleteInvariant][FusionRing @ cat, "Zeros"->zeros]
+    AddOptions[ops][CompleteInvariant][ FusionRing @ cat, "Zeros" -> zeros ]
   ];
 
+CompleteInvariant[ fusionCats_List, ops:OptionsPattern[] ] := 
+  Module[{zeros},
+    zeros =  
+      If[ 
+        OptionValue["Zeros"] =!= {},
+        OptionValue["Zeros"],
+        Union[ Cases[ FSymbols @ #, HoldPattern[_->0] ]& /@ fusionCats ]
+      ];
+
+    AddOptions[ops][CompleteInvariant][FusionRing @ First @ fusionCats, "Zeros"->zeros]
+  ];
 
 PackageExport["DeleteEquivalentSolutions"]
 
@@ -593,12 +632,10 @@ DeleteEquivalentSolutions::usage =
   "equivalence classes of the solutions to the pentagon equations (possibly combined"<>
   " with those of the hexagon and/or pivotal equations).";
 
-DeleteEquivalentSolutions::wrongrstructure =
-  "Either all solutions should be braided or none should be braided.";
+DeleteEquivalentSolutions::differentsymbols =
+  "Every solution should contain a value for each F-symbol of the ring and, if the first solution contains " <>
+  "R-symbols or pivotal symbols, for each of those as well, and for no other symbols.";
 
-DeleteEquivalentSolutions::differentzeros =
-  "Some solutions have zeros at different positions. These solutions can never be equivalent.\n"<>
-  "Gather these solutions via GroupBy, or GatheBy and evaluate DeleteEquivalentSolutions on each set.";
 
 Options[DeleteEquivalentSolutions] :=
   DeleteDuplicatesBy[
@@ -612,15 +649,14 @@ Options[DeleteEquivalentSolutions] :=
     First
   ];
 
+DeleteEquivalentSolutions[ring_FusionRing,ops:OptionsPattern[]][soln_List] := 
+  DeleteEquivalentSolutions[ soln, ring, opts ];
+
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
   Module[{ zeroPositions, result, time, invariant, zeroFs, braidedCheck, check, invVals,
     symbols },
 
-    If[ Length @ soln === 0, Return @ soln ];
-    (*procID =
-      ToString @ Unique[];
-
-    printlog[ "DSES:init", { procID, soln, ring, symmetries, { opts } } ];*)
+    If[ Length @ soln < 2, Return @ soln ];
 
     check =
       If[
@@ -629,52 +665,82 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
         OptionValue["PreEqualCheck"]
       ];
 
-    zeroPositions = Position[ _ -> 0 ] /@ soln;
-
-    If[ !MatchQ[ zeroPositions, { x_ .. } ], Message[ DeleteEquivalentSolutions::differentzeros ]; Abort[]  ];
-
-    { time, result } =
-      AbsoluteTiming[
-
-        zeroFs = Keys @ Cases[ First @ soln, HoldPattern[ _ -> 0 ] ];
-
-        (*printlog[ "DSES:groups", { procID, groupedSoln } ];*)
-
-        braidedCheck = Length @* FilterRRules /@ soln;
-
-        If[
-          Not[ Equal @@ braidedCheck ],
-          Message[ DeleteEquivalentSolutions::wrongrstructure ]; Abort[]
-        ];
-
-        symbols = 
-          Switch[ { FilterRRules[soln] =!= {}, FilterPRules[soln] =!= {} },
-            { True, True }, { "FSymbols", "RSymbols", "PSymbols" },
-            { True, False }, { "FSymbols", "RSymbols" },
-            { False, True }, { "FSymbols", "PSymbols" },
-            { False, False }, { "FSymbols" }
-          ];
-        
-        (* Its faster to remove gauge equivalent solutions first and then move on to 
-           tensor equivalent ones *)
-
-        invariant = CompleteInvariant[ ring, "Zeros" -> zeroFs, "IncludeOnly" -> symbols ];
-        
-        (* Evaluate (and simplify) the invariants once per solution instead of once per
-           comparison *)
-        invVals = check[ invariant /. Dispatch[#] ]& /@ soln;
-
-        soln[[
-          DeleteDuplicates[
-            Range @ Length @ soln,
-            intersectingQ[ invVals[[#1]], invVals[[#2]], Identity ]&
-          ]
-        ]]
-
+    (* First solution determines which symbols are compared *)
+    io = 
+      Join[
+        { "FSymbols" },
+        If[ FilterPRules[ First @ soln ] =!= { }, { "PSymbols" }, { } ],
+        If[ FilterRRules[ First @ soln ] =!= { }, { "RSymbols" }, { } ]
       ];
 
-    (*printlog["Gen:results", { procID, result, time } ];*)
-    result
+    symbols =
+      Sort @
+      Join[
+        FSymbols @ ring,
+        If[ MemberQ[ io, "PSymbols" ], PSymbols @ ring, {} ],
+        If[ MemberQ[ io, "RSymbols" ], RSymbols @ ring, {} ]
+      ];
+
+    If[
+      !AllTrue[ soln, Sort @ Keys[#] === symbols & ],
+      Message[ DeleteEquivalentSolutions::differentsymbols ]; Abort[]
+    ];
+
+    fra = FRA @ ring;
+
+    zeros = Sort[ Cases[ #, HoldPattern[ _ -> 0 ] ] ]& /@ soln;
+
+    (* Construct for each config z of zeros the first configuration of the
+       orbit of z under the fusion ring automorphisms, and an automorphism that 
+       maps z to it *)
+    toFirst = 
+      Association @ 
+      Table[ 
+        With[
+          { images = PermuteSymbols[ z, # ]& /@ fra },
+          { pos = First @ Ordering[ images, 1 ] },
+          z -> { images[[pos]], fra[[pos]] }
+        ],
+        { z, DeleteDuplicates @ zeros }
+      ];
+
+    (* Solutions whose zeros lie in different orbits can't be equivalent *)
+    groups = GroupBy[ Range @ Length @ soln, First @ toFirst @ zeros[[#]]& ];
+
+    keep = 
+      KeyValueMap[ 
+        Function[
+          { z0, indices },
+          If[ Length @ indices === 1, Return @ indices ];
+
+          Module[ { gi, stab, standard, values, reps },
+            gi   = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
+            stab = Select[ fra, PermuteSymbols[ z0, # ] === z0& ];
+
+            (* standardize solution so its zeros equal z0  *)
+            standard[ i_ ] := PermuteSymbols[ soln[[i]], Last @ toFirst @ zeros[[i]] ];
+            values[ sol_ ] := check[ gi /. Dispacth[sol] ];
+
+            reps = { };
+            Do[
+              With[
+                { sol = standard[i] },
+                { v   = values[sol] },
+                If[ 
+                  !AnyTrue[ reps, Function[ rep, AnyTrue[ Last @ rep, TrueQ[ # == v  ]& ] ] ],
+                  AppendTo[ reps, { i, values[ PermuteSymbols[ sol, # ] ]& /@ stab } ]
+                ]
+              ],
+              { i, indices }
+            ];
+
+            First /@ reps
+          ]
+        ],
+        groups
+      ];
+
+    soln[[ Sort @ Flatten @ keep ]]
   ];
 
 PackageScope["intersectingQ"]
