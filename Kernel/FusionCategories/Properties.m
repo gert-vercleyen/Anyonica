@@ -303,7 +303,7 @@ EquivalentFusionCategoriesQ[ c1_FusionCategory, c2_FusionCategory, OptionsPatter
 			];
 
       If[ 
-				MemberQ["Psymbols"] @ io && (PivotalQ[c1] =!= PivotalQ[c2]), 
+				MemberQ["PSymbols"] @ io && (PivotalQ[c1] =!= PivotalQ[c2]), 
 				Message[EquivalentFusionCategoriesQ::pivotalvsnonpivotal];
 				Throw @ False 
 			];
