@@ -603,3 +603,183 @@ Format[ cat:FusionCategory[r_Association], StandardForm ] :=
   ];
 
 
+PackageExport["AllFusionCategories"]
+
+AllFusionCategories::usage = 
+  "AllFusionCategories[r] returns all fusion categories with multiplicity-free Grothendieck ring r, including all possible braided and pivotal structures.";
+
+AllFusionCategories::ringwithmult = 
+  "This function is only implemented for fusion rings without multiplicity.";
+
+Options[AllFusionCategories] := 
+  Union[ 
+    { 
+      "UnitarizeGauge" -> True,
+      "Directory" -> None
+    },
+    Options[SPE],
+    Options[SHE]
+  ];
+
+AllFusionCategories[ r_FusionRing, ops:OptionsPattern[] ] := 
+  Module[{
+    dir, pentSol, uniquePentSol, unitarizedPentSol, pureHexSol, hexSol, 
+    uniqueHexSol, pivSol, fullSol, uniqueFullSol, preCats, finalCats, rs, ps,
+    tw, sm, t1, t2, t3, t4, t45, t5, t6, t65, t7, t8, uQ, numericCheck
+    },
+    dir = 
+      If[ 
+        OptionValue["Directory"] === None, 
+        $TemporaryDirectory, 
+        OptionValue["Directory"]  
+      ];
+    
+    { t1, pentSol } = AbsoluteTiming @ 
+      PrintLog[ 
+        AddOptions[ops][SPE][r],
+        "Directory" -> dir,
+        "FileName"  -> "pentagon_log.nb",
+        "OpenNotebook" -> False
+      ];
+    
+    Export[ FileNameJoin[ { dir, "pentagon_solutions.wxf" } ], pentSol ];
+
+    If[ Length @ pentSol === 0, Return @ {} ];
+
+    { t2, uniquePentSol } = AbsoluteTiming @ DeleteEquivalentSolutions[ pentSol, r ];
+    
+    Export[ FileNameJoin[ { dir, "unique_pentagon_solutions.wxf" } ], uniquePentSol ];
+
+    { t3, unitarizedPentSol } = AbsoluteTiming[ 
+      If[
+        OptionValue["UnitarizeGauge"], 
+        ToUnitaryGauge[r,#]& /@ uniquePentSol,
+        uniquePentSol
+      ]
+    ];
+
+    Export[ FileNameJoin[ { dir, "unitarized_pentagon_solutions.wxf" } ], unitarizedPentSol ];
+
+    { t4, pureHexSol } = AbsoluteTiming @
+      If[ 
+        !CommutativeQ[r], 
+        ConstantArray[{},Length @ unitarizedPentSol],
+        PrintLog[ 
+          Table[ AddOptions[ops][SHE][r, "Knowns" -> ps ], { ps, unitarizedPentSol } ],
+          "Directory" -> dir,
+          "FileName"  -> "hexagon_log.nb",
+          "OpenNotebook" -> False
+        ]
+      ];
+
+    hexSol = 
+      Table[ 
+        If[ 
+          MatchQ[ pureHexSol[[i]], { __List } ], 
+          pureHexSol[[i]],
+          { unitarizedPentSol[[i]] }
+        ],
+        { i, Length @ unitarizedPentSol }        
+      ];
+
+    Export[ FileNameJoin[ { dir, "hexagon_solutions.wxf" } ], hexSol ];
+
+    { t45, uniqueHexSol } = AbsoluteTiming[ 
+      DeleteEquivalentSolutions[r] /@ hexSol
+    ];
+
+    Export[ FileNameJoin[ { dir, "unique_hexagon_solutions.wxf" } ], uniqueHexSol ];
+
+    { t5, pivSol } = AbsoluteTiming[ AllPivotalStructures[r,#]& /@ unitarizedPentSol ];
+
+    Export[ FileNameJoin[ { dir, "pivotal_solutions.wxf" } ], pivSol ];
+
+    { t6, fullSol } = AbsoluteTiming @ 
+      Table[
+        Flatten[
+          Table[ 
+            Join[ hex, piv ],
+            { hex, uniqueHexSol[[i]] },
+            { piv, If[ pivSol[[i]] === {}, { {} }, pivSol[[i]] ] }
+          ],
+          1
+        ],
+        { i, Length @ uniqueHexSol }
+      ];
+
+    Export[ FileNameJoin[ { dir, "full_solutions.wxf" } ], fullSol ];
+
+    { t65, uniqueFullSol } = AbsoluteTiming[
+      DeleteEquivalentSolutions[ #, r ]& /@ fullSol
+    ];
+
+    Export[ FileNameJoin[ { dir, "unique_full_solutions.wxf" } ], uniqueFullSol ];
+
+    numericCheck[ eqn_Equal ] := Abs[ InfN[ Subtract @@ eqn, 64 ] ] < 10^-32;
+
+    numericCheck[ eqn_ ] := eqn;
+
+    { t7, preCats } = AbsoluteTiming @
+      Table[ 
+        rs = FilterRRules @ sol;
+        If[ rs === {}, rs = Missing["NonBraidedCategory"] ];
+        ps = FilterPRules @ sol;
+        If[ ps === {}, ps = Missing["NonPivotalCategory"] ];
+
+        FusionCategory[ 
+          "FusionRing"       -> r, 
+          "FSymbols"         -> FilterFRules @ sol,
+          "RSymbols"         -> rs,
+          "PivotalStructure" -> ps,
+          "PreEqualCheck"    -> numericCheck
+        ],
+        { sol, Flatten[ uniqueFullSol, 1 ] }
+      ];
+    
+    Export[ FileNameJoin[ { dir, "pre_final_cats.wxf" } ], preCats ];
+
+    { t8, finalCats } = AbsoluteTiming @ 
+      Table[ 
+        If[ 
+          TrueQ @ RibbonQ @ cat,
+          tw = RootReduce @ Twists @ cat; 
+          sm = RootReduce @ SMatrix @ cat,
+          tw = Missing["NonRibbonCategory"];
+          sm = Missing["NonRibbonCategory"]
+        ];
+        uQ = UnitaryGaugeQ @ cat;
+        FusionCategory[
+          "FusionRing"       -> r, 
+          "FSymbols"         -> FSymbols @ cat,
+          "RSymbols"         -> RSymbols @ cat,
+          "PivotalStructure" -> PSymbols @ cat,
+          "Twists"           -> tw,
+          "SMatrix"          -> sm,
+          "Unitary"          -> uQ,
+          "SkipCheck"        -> True
+        ]
+        ,
+        { cat, preCats }
+      ];
+
+    Export[ 
+      FileNameJoin[ { dir, "timings.wxf" } ], 
+      { 
+        { "Solving pentagon equations", t1 },
+        { "Deleting duplicate pentagon solutions", t2 },
+        { "Putting pentagon solutions in unitary gauge (if possible)", t3 },
+        { "Solving hexagon equations", t4 },
+        { "Deleting duplicate hexagon solutions", t45 },
+        { "Solving pivotal equations", t5 },
+        { "Combining all solutions", t6 },
+        { "Deleting equivalent full solutions", t65 },
+        { "Checking all solutions numerically and constructing categories", t7 },
+        { "Checking unitarity and computing twists and S-matrix if applicable", t8 }
+      }
+    ];
+
+    Export[ FileNameJoin[ { dir, "final_cats.wxf" } ], finalCats ];
+
+    finalCats
+
+  ];
