@@ -280,6 +280,17 @@ SphericalQ[ cat_FusionCategory ] :=
 		]
   ];
 
+PackageScope["UnitaryGaugeQ"]
+
+UnitaryGaugeQ[ cat_FusionCategory ] := 
+	With[ { fms = FMatrices @ cat },
+		AllTrue[ 
+			fms,
+			TrueQ[ RootReduce[ #.ConjugateTranspose[#] ] == IdentityMatrix[Length @ #] ]&
+		]
+	];
+
+
 conjugatePairs[ cat_ ] := 
 	List @@@ Union @ DeleteCases[ Sort /@ Normal @ CC @ FusionRing @ cat, i_->i_ ];
 
