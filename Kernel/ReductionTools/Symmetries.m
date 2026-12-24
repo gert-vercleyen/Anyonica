@@ -719,7 +719,7 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
 
             (* standardize solution so its zeros equal z0  *)
             standard[ i_ ] := PermuteSymbols[ soln[[i]], Last @ toFirst @ zeros[[i]] ];
-            values[ sol_ ] := check[ gi /. Dispacth[sol] ];
+              values[ sol_ ] := check[ gi /. Dispatch[sol] ];
 
             reps = { };
             Do[
