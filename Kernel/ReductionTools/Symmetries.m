@@ -710,8 +710,9 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
       KeyValueMap[ 
         Function[
           { z0, indices },
-          If[ Length @ indices === 1, Return @ indices ];
-
+          If[ 
+            Length @ indices === 1, 
+            indices,
           Module[ { gi, stab, standard, values, reps },
             gi   = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
             stab = Select[ fra, PermuteSymbols[ z0, # ] === z0& ];
@@ -735,6 +736,7 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
 
             First /@ reps
           ]
+            ]
         ],
         groups
       ];
