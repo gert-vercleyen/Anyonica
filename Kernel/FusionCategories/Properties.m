@@ -149,7 +149,7 @@ Twists[ cat:FusionCategory[data_] ] :=
 					\[ScriptT][a] -> 
 					RootReduce[ 
 						Sum[ 
-							If[ MT[ring][[a,a,c]] =!= 0, d[[c]] \[ScriptCapitalR][a,a,c] /. rs, 0 ],
+							If[ MT[cat][[a,a,c]] =!= 0, d[[c]] \[ScriptCapitalR][a,a,c] /. rs, 0 ],
 							{ c, r } 
 						] / d[[a]] 
 					],
