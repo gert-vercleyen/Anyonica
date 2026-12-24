@@ -653,8 +653,7 @@ DeleteEquivalentSolutions[ring_FusionRing,opts:OptionsPattern[]][soln_List] :=
   DeleteEquivalentSolutions[ soln, ring, opts ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
-  Module[{ zeroPositions, result, time, invariant, zeroFs, braidedCheck, check, invVals,
-    symbols },
+  Module[{ check, symbols, io, fra, zeros, toFirst, groups, keep },
 
     If[ Length @ soln < 2, Return @ soln ];
 
