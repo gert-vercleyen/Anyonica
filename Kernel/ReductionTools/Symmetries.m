@@ -713,29 +713,29 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
           If[ 
             Length @ indices === 1, 
             indices,
-          Module[ { gi, stab, standard, values, reps },
-            gi   = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
-            stab = Select[ fra, PermuteSymbols[ z0, # ] === z0& ];
+            Module[ { gi, stab, standard, values, reps },
+              gi   = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
+              stab = Select[ fra, PermuteSymbols[ z0, # ] === z0& ];
 
-            (* standardize solution so its zeros equal z0  *)
-            standard[ i_ ] := PermuteSymbols[ soln[[i]], Last @ toFirst @ zeros[[i]] ];
+              (* standardize solution so its zeros equal z0  *)
+              standard[ i_ ] := PermuteSymbols[ soln[[i]], Last @ toFirst @ zeros[[i]] ];
               values[ sol_ ] := check[ gi /. Dispatch[sol] ];
 
-            reps = { };
-            Do[
-              With[
-                { sol = standard[i] },
-                { v   = values[sol] },
-                If[ 
-                  !AnyTrue[ reps, Function[ rep, AnyTrue[ Last @ rep, TrueQ[ # == v  ]& ] ] ],
-                  AppendTo[ reps, { i, values[ PermuteSymbols[ sol, # ] ]& /@ stab } ]
-                ]
-              ],
-              { i, indices }
-            ];
+              reps = { };
+              Do[
+                With[
+                  { sol = standard[i] },
+                  { v   = values[sol] },
+                  If[ 
+                    !AnyTrue[ reps, Function[ rep, AnyTrue[ Last @ rep, TrueQ[ # == v  ]& ] ] ],
+                    AppendTo[ reps, { i, values[ PermuteSymbols[ sol, # ] ]& /@ stab } ]
+                  ]
+                ],
+                { i, indices }
+              ];
 
-            First /@ reps
-          ]
+              First /@ reps
+            ]
             ]
         ],
         groups
