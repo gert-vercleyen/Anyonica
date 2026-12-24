@@ -128,8 +128,35 @@ PackageExport["Twists"]
 Twists::usage =
   "Twists[cat] returns the topological twists of the fusion category cat.";
 
-Twists[ FusionCategory[data_] ] :=
-  data["Twists"];
+Twists::nonribboncat = 
+	"Twists is only implemented for ribbon fusion categories.";
+
+Twists[ cat:FusionCategory[data_] ] :=
+	Which[
+		!MissingQ[data["Twists"]],
+			data["Twists"],
+		!RibbonQ[cat],
+			Message[Twists::nonribboncat];
+			{},
+		True,
+			Module[{ 
+				d  = Values @ QuantumDimensions @ cat, 
+				rs = Dispatch @ RSymbols @ cat,
+				r  = Rank @ cat 
+				}, 
+				Prepend[ \[ScriptT][1] -> 1] @ 
+				Table[ 
+					\[ScriptT][a] -> 
+					RootReduce[ 
+						Sum[ 
+							If[ MT[ring][[a,a,c]] =!= 0, d[[c]] \[ScriptCapitalR][a,a,c] /. rs, 0 ],
+							{ c, r } 
+						] / d[[a]] 
+					],
+					{ a, 2, r }
+				]
+			]
+	];
 
 PackageExport["\[ScriptD]"]
 
