@@ -999,7 +999,7 @@ PentagonGroebnerSystems::substitutesolutionwrongformat =
 Options[PentagonGroebnerSystems] :=
   Union[
     {
-      "ReduceRoots" -> False,
+      "ReduceRoots" -> True,
       "ReducePowerSums" -> False,
       "SimplifyIntermediateResultsBy" -> RootReduce
     },
