@@ -672,7 +672,7 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
         If[ FilterRRules[ First @ soln ] =!= { }, { "RSymbols" }, { } ]
       ];
 
-    symbols =
+    symbols = 
       Sort @
       Join[
         FSymbols @ ring,
@@ -1251,40 +1251,40 @@ Options[unitaryMatrixQ] :=
 };
 
 unitaryMatrixQ[ mat_?MatrixQ, opts:OptionsPattern[] ] :=
-With[{
-  simplify = OptionValue["SimplifyBy"],
-  numQ = OptionValue["Numeric"],
-  acc = OptionValue["Accuracy"],
-  n = Length[mat],
-  idMat = mat.ConjugateTranspose[mat]
-},
-  If[
-    numQ,
-    Catch[
-      Do[
-        If[
-          Not @TrueQ @ N[ idMat[[i,j]] == KroneckerDelta[ i, j ], { Infinity, acc } ],
-          Throw @ False
-        ],
-        { i, n },
-        { j, n }
-      ];
-      True
+  With[{
+    simplify = OptionValue["SimplifyBy"],
+    numQ = OptionValue["Numeric"],
+    acc = OptionValue["Accuracy"],
+    n = Length[mat],
+    idMat = mat.ConjugateTranspose[mat]
+    },
+    If[
+      numQ,
+      Catch[
+        Do[
+          If[
+            Not @TrueQ @ N[ idMat[[i,j]] == KroneckerDelta[ i, j ], { Infinity, acc } ],
+            Throw @ False
+          ],
+          { i, n },
+          { j, n }
+        ];
+        True
+      ]
+      ,
+      Catch[
+        Do[
+          If[
+            Not @ TrueQ[ simplify[ idMat[[i,j]] ] == KroneckerDelta[ i, j ] ],
+            Throw @ False
+          ],
+          { i, n },
+          { j, n }
+        ];
+        True
+      ]
     ]
-    ,
-    Catch[
-      Do[
-        If[
-          Not @ TrueQ[ simplify[ idMat[[i,j]] ] == KroneckerDelta[ i, j ] ],
-          Throw @ False
-        ],
-        { i, n },
-        { j, n }
-      ];
-      True
-    ]
-  ]
-];
+  ];
 
 PackageExport["UGQ"]
 
