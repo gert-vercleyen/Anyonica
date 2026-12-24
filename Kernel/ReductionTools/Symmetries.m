@@ -649,12 +649,11 @@ Options[DeleteEquivalentSolutions] :=
     First
   ];
 
-DeleteEquivalentSolutions[ring_FusionRing,ops:OptionsPattern[]][soln_List] := 
+DeleteEquivalentSolutions[ring_FusionRing,opts:OptionsPattern[]][soln_List] := 
   DeleteEquivalentSolutions[ soln, ring, opts ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
-  Module[{ zeroPositions, result, time, invariant, zeroFs, braidedCheck, check, invVals,
-    symbols },
+  Module[{ check, symbols, io, fra, zeros, toFirst, groups, keep },
 
     If[ Length @ soln < 2, Return @ soln ];
 
@@ -711,31 +710,33 @@ DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :
       KeyValueMap[ 
         Function[
           { z0, indices },
-          If[ Length @ indices === 1, Return @ indices ];
+          If[ 
+            Length @ indices === 1, 
+            indices,
+            Module[ { gi, stab, standard, values, reps },
+              gi   = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
+              stab = Select[ fra, PermuteSymbols[ z0, # ] === z0& ];
 
-          Module[ { gi, stab, standard, values, reps },
-            gi   = GaugeInvariants[ ring, "Zeros" -> z0, "IncludeOnly" -> io ];
-            stab = Select[ fra, PermuteSymbols[ z0, # ] === z0& ];
+              (* standardize solution so its zeros equal z0  *)
+              standard[ i_ ] := PermuteSymbols[ soln[[i]], Last @ toFirst @ zeros[[i]] ];
+              values[ sol_ ] := check[ gi /. Dispatch[sol] ];
 
-            (* standardize solution so its zeros equal z0  *)
-            standard[ i_ ] := PermuteSymbols[ soln[[i]], Last @ toFirst @ zeros[[i]] ];
-            values[ sol_ ] := check[ gi /. Dispacth[sol] ];
+              reps = { };
+              Do[
+                With[
+                  { sol = standard[i] },
+                  { v   = values[sol] },
+                  If[ 
+                    !AnyTrue[ reps, Function[ rep, AnyTrue[ Last @ rep, TrueQ[ # == v  ]& ] ] ],
+                    AppendTo[ reps, { i, values[ PermuteSymbols[ sol, # ] ]& /@ stab } ]
+                  ]
+                ],
+                { i, indices }
+              ];
 
-            reps = { };
-            Do[
-              With[
-                { sol = standard[i] },
-                { v   = values[sol] },
-                If[ 
-                  !AnyTrue[ reps, Function[ rep, AnyTrue[ Last @ rep, TrueQ[ # == v  ]& ] ] ],
-                  AppendTo[ reps, { i, values[ PermuteSymbols[ sol, # ] ]& /@ stab } ]
-                ]
-              ],
-              { i, indices }
-            ];
-
-            First /@ reps
-          ]
+              First /@ reps
+            ]
+            ]
         ],
         groups
       ];
