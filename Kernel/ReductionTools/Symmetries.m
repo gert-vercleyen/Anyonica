@@ -649,7 +649,7 @@ Options[DeleteEquivalentSolutions] :=
     First
   ];
 
-DeleteEquivalentSolutions[ring_FusionRing,ops:OptionsPattern[]][soln_List] := 
+DeleteEquivalentSolutions[ring_FusionRing,opts:OptionsPattern[]][soln_List] := 
   DeleteEquivalentSolutions[ soln, ring, opts ];
 
 DeleteEquivalentSolutions[ soln_List, ring_FusionRing, opts:OptionsPattern[] ] :=
