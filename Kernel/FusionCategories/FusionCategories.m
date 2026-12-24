@@ -625,14 +625,20 @@ AllFusionCategories[ r_FusionRing, ops:OptionsPattern[] ] :=
   Module[{
     dir, pentSol, uniquePentSol, unitarizedPentSol, pureHexSol, hexSol, 
     uniqueHexSol, pivSol, fullSol, uniqueFullSol, preCats, finalCats, rs, ps,
-    tw, sm, t1, t2, t3, t4, t45, t5, t6, t65, t7, t8, uQ, numericCheck
+    tw, sm, t1, t2, t3, t4, t45, t5, t6, t65, t7, t8, uQ, numericCheck, ovdir
     },
+    ovdir = OptionValue["Directory"];
     dir = 
       If[ 
-        OptionValue["Directory"] === None, 
-        $TemporaryDirectory, 
-        OptionValue["Directory"]  
+        ovdir === None, 
+        FileNameJoin[ {$TemporaryDirectory,"categorifying"<>ToString[RingUUID[r]]} ], 
+        ovdir  
       ];
+
+    If[ 
+      ovdir === None,
+      Print["Storing intermediate results in "<>dir]      
+    ];
     
     { t1, pentSol } = AbsoluteTiming @ 
       PrintLog[ 
@@ -641,7 +647,7 @@ AllFusionCategories[ r_FusionRing, ops:OptionsPattern[] ] :=
         "FileName"  -> "pentagon_log.nb",
         "OpenNotebook" -> False
       ];
-    
+
     Export[ FileNameJoin[ { dir, "pentagon_solutions.wxf" } ], pentSol ];
 
     If[ Length @ pentSol === 0, Return @ {} ];
@@ -711,7 +717,7 @@ AllFusionCategories[ r_FusionRing, ops:OptionsPattern[] ] :=
 
     { t65, uniqueFullSol } = AbsoluteTiming[
       DeleteEquivalentSolutions[ #, r ]& /@ fullSol
-    ];
+        ];
 
     Export[ FileNameJoin[ { dir, "unique_full_solutions.wxf" } ], uniqueFullSol ];
 
