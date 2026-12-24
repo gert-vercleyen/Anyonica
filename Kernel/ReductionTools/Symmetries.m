@@ -1352,7 +1352,7 @@ ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
       transforms =
         MapAt[
           ReplaceAll[solInvSol],
-          DeleteCases[ symmetries["Transforms"], rule_ /; CountVariables[ rule, g ] === 0 ],
+          DeleteCases[ symmetries["Transforms"]/. ( g[ 1, _, _ ] | g[ _, 1, _ ] -> 1 ), rule_ /; CountVariables[ rule, g ] === 0 ],
           { All, 2 }
         ];
 
