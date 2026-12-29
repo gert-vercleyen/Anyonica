@@ -513,8 +513,19 @@ PackageExport["UnitaryQ"]
 UnitaryQ::usage =
   "UnitaryQ[fusionCat] returns True if it is known that the category has a unitary gauge.";
 
-FusionCategory /: UnitaryQ[ FusionCategory[data_] ] :=
-  data["Unitary"];
+Options[UnitaryQ] = 
+  { "ForceCompute" -> False };
+
+FusionCategory /: UnitaryQ[ FusionCategory[data_], opts:OptionsPattern[] ] :=
+  If[ 
+    MissingQ[data["Unitary"]] || OptionValue["ForceCompute"], 
+    If[ 
+      !SphericalQ[cat], 
+      False,
+      UnitaryGaugeQ[cat] && AllTrue[ Values @ QuantumDimensions @ cat, InfN[#,3] > 0 ]
+    ],
+    data["Unitary"]
+  ];
 
 PackageExport["FusionCategoryByCode"]
 
