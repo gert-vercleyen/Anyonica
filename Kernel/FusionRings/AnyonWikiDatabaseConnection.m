@@ -205,7 +205,7 @@ $checkLifetime = 120;
 
 (* Increase this number whenever the conversion of the fusion rings or of the fusion categories changes. The .mx
    files are then built again. *)
-$cacheFormat = 3;
+$cacheFormat = 4;
 
 (* How the parts of the database are called in messages *)
 objectsName[ "FusionRings" ] := "fusion rings";
@@ -627,7 +627,7 @@ AnyonWikiNumberID[ x_ ] :=
       True, 
         index = 
           rootIndex[ number, First @ orderedRoots @ coeffs ];
-        If[ IntegerQ @ index, numberID[ coeffs], $Failed ]
+        If[ IntegerQ @ index, numberID[ coeffs, index ], $Failed ]
     ]
   ];
 
@@ -986,7 +986,7 @@ ringRecord[ ring_Association, uuid_String, table_, code_ ] :=
           "SubFusionRings"              -> Missing[],
           "QuantumDimensions"           -> dimensions,
           "Characters"                  -> characters,
-          "UUID"                        -> uuid
+          "UUID"                        -> uuid,
           "TeXNames"                    -> Lookup[ ring, "tex_names", Missing[] ]
         |>
     |>
