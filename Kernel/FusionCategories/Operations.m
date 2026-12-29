@@ -168,3 +168,33 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
       "PreEqualCheck"     -> OptionValue["PreEqualCheck"]
     ]
   ];
+
+
+ToUnitaryGaugeWithTransform[cat_FusionCategory, g_, ops:OptionsPattern[]] := 
+  Module[ {newCat, rs, ps, symbols },
+    Catch[
+      If[ UnitaryQ[cat], Throw @ { cat, Thread[ g@@@NZCS@cat -> 1 ] } ];
+
+      rs = RSymbols @ cat;
+      If[ MissingQ[rs], rs = {} ];
+
+      ps = PSymbols @ cat;
+      If[ MissingQ[rs], ps = {} ];
+
+      symb = Join[ FSymbols @ cat, rs, ps ];
+
+      { newSymb, transf } = ToUnitaryGaugeWithTransform[ FusionRing @ cat, symb, g ];
+
+      If[ 
+        MissingQ[transf],
+        Throw @ { cat, transf },
+        Throw @ { ApplyGaugeTransform[ cat, transf, g ], transf } 
+      ]
+    ]
+  ]
+
+
+ToUnitaryGauge[cat_FusionCategory, ops:OptionsPattern[]] := 
+  Module[{g},
+    First @ ToUnitaryGaugeWithTransform[cat,g]
+  ];

@@ -1293,22 +1293,32 @@ UGQ::usage =
 
 UGQ = UnitaryGaugeQ;
 
-PackageExport["ToUnitaryGauge"]
+PackageExport["ToUnitaryGaugeWithTransform"]
 
-Options[ToUnitaryGauge] :=
+ToUnitaryGaugeWithTransform::usage = 
+  "ToUnitaryGaugeWithTransform[ring,symb,g] returns { newsymb, transf } where transf is a gauge transform (in gauge variable g) that puts "<>
+  " symb into a unitary gauge or Missing[\"NoUnitaryGauge\"] if no such gauge exists (in which case newsymb === symb)."<>
+  "Here symb can be any combination of F-symbols, R-symbols, and P-symbols but must contain a full set of F-symbols."<>
+  "ToUnitaryGauge[cat,g] returns { newcat, transf } where transf is a gauge transform (in gauge variable g) that puts "<>
+  " the fusion category cat into a unitary gauge or Missing[\"NoUnitaryGauge\"] if no such gauge exists (in which case newcat === cat).";
+
+
+Options[ToUnitaryGaugeWithTransform] :=
   {
     "SimplifyBy" -> RootReduce,
     "PreEqualCheck" -> RootReduce 
   };
 
-ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
+ToUnitaryGaugeWithTransform[ring_FusionRing, symb_, g_, opts:OptionsPattern[]] :=
   Module[ {
-    solInvSol, FInv, symmetries, transforms, g, SimplestVar, varPowers,
-    UnitaryValue, FixValue, UpdateSystem, time, result, gaugeVals, simplify, check,nextTransform
+    FSol, solInvSol, FInv, symmetries, transforms, SimplestVar, varPowers,
+    UnitaryValue, FixValue, UpdateSystem, time, result, gaugeVals, simplify, check,nextTransform,
+    newSymb, transf
     },
     simplify = OptionValue["SimplifyBy"];
     check    = OptionValue["PreEqualCheck"];
 
+    FSol = FilterFRules @ symb;
 
     varPowers[monomial_] :=
       Cases[ monomial, Power[ g[i__], a_. ] :> { g[i], Abs[ a ] } ];
@@ -1358,13 +1368,40 @@ ToUnitaryGauge[ ring_FusionRing, FSol_, opts:OptionsPattern[] ] :=
 
       gaugeVals = UpdateSystem[ transforms, {} ];
 
-      ApplyGaugeTransform[ FSol, gaugeVals, g ]/.g[__] -> 1
+      newSymb = ApplyGaugeTransform[ sol, gaugeVals, g ]/.g[__] -> 1;
+      
+      If[ 
+        !TrueQ[ UnitaryGaugeQ[ ring, FilterFRules @ newSol ] ], 
+        newSymb = symb;
+        transf = Missing["NoUnitaryGauge"],
+      ];
+
+      transf = Table[ gvar -> (gvar/.gaugeVals/.g[__]->1), { gvar, g @@@ NZSC @ ring } ];
+
+      { newSymb , transf }
 
     ];
 
-    (*    If[ !UnitaryGaugeQ[ ring, result, opts ], printlog[ "TUG:sol_not_unitary", {procID} ] ];*)
-
     result
+  ];
+
+
+PackageExport["ToUnitaryGauge"]
+
+ToUnitaryGauge::usage = 
+  "ToUnitaryGauge[ring,symb] tries to put symb in a unitary gauge and returns symb if this failed.\n"<>
+  "Here symb can be any combination of F-symbols, R-symbols, and P-symbols but must contain a full set of F-symbols."<>
+  "ToUnitaryGauge[cat] tries to put the symbols of the fusion category cat in a unitary gauge.";
+
+Options[ToUnitaryGauge] :=
+  {
+    "SimplifyBy"    -> RootReduce,
+    "PreEqualCheck" -> RootReduce 
+  };
+
+ToUnitaryGauge[ ring_FusionRing, symb_, opts:OptionsPattern[] ] :=
+  Module[{g},
+    First @ ToUnitaryGaugeWithTransform[ring,symb,g,opts]
   ];
 
 
