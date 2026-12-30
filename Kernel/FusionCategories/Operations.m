@@ -169,32 +169,113 @@ PermutedFusionCategory[ cat:FusionCategory[data_], perm_, OptionsPattern[] ] :=
     ]
   ];
 
-
-ToUnitaryGaugeWithTransform[cat_FusionCategory, g_, ops:OptionsPattern[]] := 
-  Module[ {newCat, rs, ps, symbols },
-    Catch[
-      If[ UnitaryQ[cat], Throw @ { cat, Thread[ g@@@NZCS@cat -> 1 ] } ];
-
-      rs = RSymbols @ cat;
-      If[ MissingQ[rs], rs = {} ];
-
-      ps = PSymbols @ cat;
-      If[ MissingQ[rs], ps = {} ];
-
-      symb = Join[ FSymbols @ cat, rs, ps ];
-
-      { newSymb, transf } = ToUnitaryGaugeWithTransform[ FusionRing @ cat, symb, g ];
-
-      If[ 
+ToUnitaryGaugeWithTransform[ cat_FusionCategory, g_, opts:OptionsPattern[] ] :=
+  Module[ { transf },
+    If[
+      TrueQ @ UnitaryGaugeQ[ cat, "SimplifyBy" -> OptionValue["PreEqualCheck"] ],
+      { cat, Thread[ g @@@ NZSC[cat] -> 1 ] },
+      transf = Last @ ToUnitaryGaugeWithTransform[ FusionRing @ cat, FSymbols @ cat, g, opts ];
+      If[
         MissingQ[transf],
-        Throw @ { cat, transf },
-        Throw @ { ApplyGaugeTransform[ cat, transf, g ], transf } 
+        { cat, transf },
+        { ApplyGaugeTransform[ cat, transf, g ], transf }
       ]
     ]
-  ]
-
-
-ToUnitaryGauge[cat_FusionCategory, ops:OptionsPattern[]] := 
-  Module[{g},
-    First @ ToUnitaryGaugeWithTransform[cat,g]
   ];
+
+ToUnitaryGauge[ cat_FusionCategory, opts:OptionsPattern[] ] :=
+  Module[ {g},
+    First @ ToUnitaryGaugeWithTransform[ cat, g, opts ]
+  ];
+
+PackageExport["AddMissingData"]
+
+AddMissingData::usage =
+  "AddMissingData[cat] returns the fusion category cat with values for \"Unitary\", \"Twists\", \"SMatrix\" and " <>
+  "\"Modular\" wherever these are missing. R-symbols and pivotal structures are never computed.\n" <>
+  "With the option \"ToUnitaryGauge\" -> True the symbols are also put in a unitary gauge, if there is one.";
+
+Options[AddMissingData] :=
+  {
+    "ToUnitaryGauge" -> False,
+    "SimplifyBy"     -> RootReduce,
+    "PreEqualCheck"  -> RootReduce
+  };
+
+AddMissingData[ cat:FusionCategory[ data_Association ], opts:OptionsPattern[] ] :=
+  Module[
+    { new, ring, g, simplify, check, toUG, r, p, braidedQ, pivotalQ, sphericalQ, ribbonQ, positiveQ,
+      noUnitary, noRibbon, hasUG, symb, newSymb, transf, newCat, sMat
+    },
+    simplify = OptionValue["SimplifyBy"];
+    check    = OptionValue["PreEqualCheck"];
+    toUG     = TrueQ @ OptionValue["ToUnitaryGauge"];
+
+    new  = data;
+    ring = FusionRing @ cat;
+    r    = RSymbols @ cat;
+    p    = PivotalStructure @ cat;
+
+    braidedQ   = !MissingQ[r];
+    pivotalQ   = !MissingQ[p];
+    sphericalQ = pivotalQ && TrueQ @ SphericalQ[cat];
+    ribbonQ    = braidedQ && sphericalQ;
+    positiveQ  = sphericalQ && AllTrue[ Values @ QuantumDimensions @ cat, InfN[#,3] > 0 & ];
+    noUnitary  = MissingQ[ data["Unitary"] ];
+
+    (* Why there are no twists and no S-matrix *)
+    noRibbon =
+      Which[
+        !braidedQ, Missing["NonBraidedFusionCategory"],
+        !pivotalQ, Missing["NonPivotalFusionCategory"],
+        True,      Missing["NonSphericalFusionCategory"]
+      ];
+
+    (* True if the F-symbols have a unitary gauge. Only computed if it is needed *)
+    hasUG =
+      Which[
+        !toUG && !( noUnitary && positiveQ ),
+          Missing["NotNeeded"],
+        TrueQ @ UnitaryGaugeQ[ cat, "SimplifyBy" -> check ],
+          True,
+        True,
+          symb =
+            If[
+              toUG,
+              Join[ FSymbols @ cat, If[ braidedQ, r, {} ], If[ pivotalQ, p, {} ] ],
+              FSymbols @ cat
+            ];
+          { newSymb, transf } =
+            ToUnitaryGaugeWithTransform[ ring, symb, g, "SimplifyBy" -> simplify, "PreEqualCheck" -> check ];
+          If[
+            toUG && !MissingQ[transf],
+            new["FSymbols"] = FilterFRules @ newSymb;
+            If[ braidedQ, new["RSymbols"] = FilterRRules @ newSymb ];
+            If[ pivotalQ, new["PivotalStructure"] = FilterPRules @ newSymb ]
+          ];
+          !MissingQ[transf]
+      ];
+
+    If[ noUnitary, new["Unitary"] = positiveQ && TrueQ[hasUG] ];
+
+    newCat = FusionCategory[new];
+
+    If[
+      MissingQ[ data["Twists"] ],
+      new["Twists"] = If[ ribbonQ, MapAt[ simplify, Twists @ newCat, { All, 2 } ], noRibbon ]
+    ];
+
+    If[
+      MissingQ[ data["SMatrix"] ],
+      new["SMatrix"] = If[ ribbonQ, Map[ simplify, SMatrix @ newCat, { 2 } ], noRibbon ]
+    ];
+
+    If[
+      MissingQ[ data["Modular"] ],
+      sMat = new["SMatrix"];
+      new["Modular"] = ribbonQ && MatrixQ[sMat] && TrueQ[ Abs[ Det[ InfN[ sMat, 50 ] ] ] > 1/2 ]
+    ];
+
+    FusionCategory[new]
+  ];
+

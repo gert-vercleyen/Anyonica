@@ -1368,17 +1368,20 @@ ToUnitaryGaugeWithTransform[ring_FusionRing, symb_, g_, opts:OptionsPattern[]] :
 
       gaugeVals = UpdateSystem[ transforms, {} ];
 
-      newSymb = ApplyGaugeTransform[ sol, gaugeVals, g ]/.g[__] -> 1;
-      
-      If[ 
-        !TrueQ[ UnitaryGaugeQ[ ring, FilterFRules @ newSol ] ], 
-        newSymb = symb;
-        transf = Missing["NoUnitaryGauge"],
-      ];
 
-      transf = Table[ gvar -> (gvar/.gaugeVals/.g[__]->1), { gvar, g @@@ NZSC @ ring } ];
+      transf = Table[ gvar -> ( gvar /. gaugeVals /. g[__] -> 1 ), { gvar, g @@@ NZSC @ ring } ];
 
-      { newSymb , transf }
+      newSymb =
+        Thread[
+          Keys[symb] ->
+          simplify /@ ( GaugeTransform[ ring, g ] /@ Keys[symb] /. Dispatch[symb] /. Dispatch[transf] )
+        ];
+
+      If[
+        TrueQ @ UnitaryGaugeQ[ ring, FilterFRules @ newSymb, "SimplifyBy" -> check ],
+        { newSymb, transf },
+        { symb, Missing["NoUnitaryGauge"] }
+      ]
 
     ];
 

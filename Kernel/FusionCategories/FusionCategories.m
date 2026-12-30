@@ -516,13 +516,16 @@ UnitaryQ::usage =
 Options[UnitaryQ] = 
   { "ForceCompute" -> False };
 
-FusionCategory /: UnitaryQ[ FusionCategory[data_], opts:OptionsPattern[] ] :=
-  If[ 
-    MissingQ[data["Unitary"]] || OptionValue["ForceCompute"], 
-    If[ 
-      !SphericalQ[cat], 
-      False,
-      UnitaryGaugeQ[cat] && AllTrue[ Values @ QuantumDimensions @ cat, InfN[#,3] > 0 ]
+FusionCategory /: UnitaryQ[ cat:FusionCategory[data_], opts:OptionsPattern[] ] :=
+  If[
+    MissingQ[data["Unitary"]] || OptionValue["ForceCompute"],
+    Module[ {g},
+      And[
+        !MissingQ[ PivotalStructure @ cat ],
+        TrueQ @ SphericalQ[cat],
+        AllTrue[ Values @ QuantumDimensions @ cat, InfN[#,3] > 0 & ],
+        !MissingQ[ Last @ ToUnitaryGaugeWithTransform[ cat, g ] ]
+      ]
     ],
     data["Unitary"]
   ];
@@ -764,7 +767,7 @@ AllFusionCategories[ r_FusionRing, ops:OptionsPattern[] ] :=
           tw = Missing["NonRibbonCategory"];
           sm = Missing["NonRibbonCategory"]
         ];
-        uQ = UnitaryGaugeQ @ cat;
+        uQ = UnitaryQ @ cat;
         FusionCategory[
           "FusionRing"       -> r, 
           "FSymbols"         -> FSymbols @ cat,
